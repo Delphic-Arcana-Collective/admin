@@ -1,5 +1,7 @@
 const STORAGE_KEY = "delphic_token";
-const AUTH_ORIGIN = "https://auth.delphic.studio";
+const AUTH_ORIGIN =
+  (typeof process !== "undefined" && process.env.NEXT_PUBLIC_AUTH_ORIGIN) ||
+  "https://auth.delphic.studio";
 
 export function storeFragmentToken(): void {
   const raw = window.location.hash.startsWith("#")

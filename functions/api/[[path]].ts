@@ -1,4 +1,4 @@
-import { verifyFirebaseToken } from "../lib/auth";
+import { verifyAccessToken } from "../lib/auth";
 
 const CHUNK_BYTES = 1_500_000;
 
@@ -803,7 +803,7 @@ export async function onRequest(context: RouteContext): Promise<Response> {
     if (!publicServices) {
       const header = context.request.headers.get("Authorization") ?? "";
       const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
-      const ok = token !== "" && (await verifyFirebaseToken(token, context.env.FIREBASE_PROJECT_ID));
+      const ok = token !== "" && (await verifyAccessToken(token, context.env.FIREBASE_PROJECT_ID));
       if (!ok) return fail("unauthorized", 401);
     }
     return await route(context, method, parts);
