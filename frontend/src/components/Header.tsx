@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { withBasePath } from "@/lib/basePath";
 
 interface HeaderProps {
   sidebarCollapsed: boolean;
@@ -29,7 +30,7 @@ export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
       <div className="flex items-center gap-x-2">
         <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-100">
           <Image
-            src="/delphic.png"
+            src={withBasePath("/delphic.png")}
             alt="头像"
             width={32}
             height={32}
