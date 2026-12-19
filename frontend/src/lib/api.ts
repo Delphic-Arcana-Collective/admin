@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/basePath";
 import { clearSession, readToken, redirectToAuth } from "@/lib/session";
 
 function authHeaders(headers?: HeadersInit): Headers {
@@ -15,7 +16,7 @@ function rejectUnauthorized(status: number): void {
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = authHeaders(init?.headers);
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(withBasePath(path), { ...init, headers });
   rejectUnauthorized(res.status);
   if (!res.ok) {
     const text = await res.text();
@@ -192,7 +193,7 @@ export async function uploadFile(file: File): Promise<{ id: number }> {
 
 export async function fetchFileBlob(fileId: number): Promise<Blob | null> {
   try {
-    const res = await fetch(`/api/files/${fileId}`, { headers: authHeaders() });
+    const res = await fetch(withBasePath(`/api/files/${fileId}`), { headers: authHeaders() });
     rejectUnauthorized(res.status);
     if (!res.ok) return null;
     return res.blob();
@@ -215,7 +216,7 @@ export interface ServiceStatus {
 }
 
 export async function listServices(): Promise<ServiceStatus[]> {
-  const res = await fetch("/api/services");
+  const res = await fetch(withBasePath("/api/services"));
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `HTTP ${res.status}`);
@@ -243,7 +244,7 @@ export async function deleteService(id: number): Promise<void> {
 }
 
 export async function probeAllServices(): Promise<ServiceStatus[]> {
-  const res = await fetch("/api/services/probe-all", { method: "POST" });
+  const res = await fetch(withBasePath("/api/services/probe-all"), { method: "POST" });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `HTTP ${res.status}`);
@@ -252,7 +253,7 @@ export async function probeAllServices(): Promise<ServiceStatus[]> {
 }
 
 export async function probeService(id: number): Promise<ServiceStatus> {
-  const res = await fetch(`/api/services/${id}/probe`, { method: "POST" });
+  const res = await fetch(withBasePath(`/api/services/${id}/probe`), { method: "POST" });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `HTTP ${res.status}`);
