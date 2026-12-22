@@ -6,16 +6,25 @@ The panel is a Next.js app in `frontend/`. Production runs as standalone Next on
 
 ## Local development
 
-Sign-in and API go through the **Delphic gateway** (browser use **`http://8.138.89.161:24080`**, not Cloudflare `*.delphic.studio` hosts):
+Sign-in and admin API go through the **Delphic gateway** (use **`http://8.138.89.161:24080`**):
 
 - Login UI: `http://8.138.89.161:24080/auth/`
-- Admin API: `http://8.138.89.161:24080/admin/api/...`
+- Admin API: rewritten from `/api/{dashboard,fund-flows,...}` → gateway `/admin/api/...`
+
+Agent chat uses **LangGraph / LangSmith Deployment** via same-origin `/api/langgraph` (see below).
 
 ```bash
-cd frontend && pnpm install && pnpm dev
+# terminal 1 — Ollama already running; then LangGraph
+cd ../delphic && uv run langgraph dev   # graph id `chat`, model qwen2.5-zh-lite:1.5b
+
+# terminal 2 — admin UI
+cd frontend
+pnpm install && pnpm dev   # .env.local → LANGGRAPH_API_URL=http://127.0.0.1:2024
 ```
 
-Local `next.dev` redirects to the gateway auth URL and rewrites `/api/*` to `http://8.138.89.161:24080/admin/api/*` (same-origin, avoids CORS). See [`frontend/.env.example`](frontend/.env.example). Optional: run [`auth`](../auth) with `npm run.dev` only when changing the login page.
+Open `/agent`. Threads create / delete / continue on the same LangGraph `thread_id`.
+
+See [`frontend/.env.example`](frontend/.env.example).
 
 ## Accent
 

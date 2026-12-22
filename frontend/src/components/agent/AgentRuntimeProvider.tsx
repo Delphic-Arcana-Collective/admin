@@ -1,24 +1,53 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import {
-  AssistantRuntimeProvider,
-  useLocalRuntime,
-  type ChatModelAdapter,
-} from "@assistant-ui/react";
-
-const agentModelAdapter: ChatModelAdapter = {
-  async run() {
-    throw new Error("Agent backend is not configured");
-  },
-};
+  unstable_createLangGraphStream,
+  useLangGraphRuntime,
+  type LangChainMessage,
+} from "@assistant-ui/react-langgraph";
+import {
+  createLangGraphClient,
+  LANGGRAPH_ASSISTANT_ID,
+} from "@/lib/langgraphClient";
 
 export function AgentRuntimeProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const runtime = useLocalRuntime(agentModelAdapter);
+  const client = useMemo(() => createLangGraphClient(), []);
+  const stream = useMemo(
+    () =>
+      unstable_createLangGraphStream({
+        client,
+        assistantId: LANGGRAPH_ASSISTANT_ID,
+      }),
+    [client],
+  );
+
+  const runtime = useLangGraphRuntime({
+    unstable_allowCancellation: true,
+    stream,
+    create: async () => {
+      const { thread_id } = await client.threads.create();
+      return { externalId: thread_id };
+    },
+    load: async (externalId) => {
+      const state = await client.threads.getState<{
+        messages: LangChainMessage[];
+      }>(externalId);
+      return {
+        messages: state.values.messages ?? [],
+        interrupts: state.tasks.flatMap((task) => task.interrupts ?? []),
+      };
+    },
+    delete: async (externalId) => {
+      await client.threads.delete(externalId);
+    },
+  });
+
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       {children}
