@@ -8,6 +8,7 @@ import { useToast } from "@/components/Toast";
 import { LoadingOverlay } from "@/components/LoadingSpinner";
 import { Modal, ConfirmModal } from "@/components/Modal";
 import { hasValidToken } from "@/lib/session";
+import { useI18n } from "@/i18n";
 import {
   listServices,
   createService,
@@ -20,24 +21,22 @@ import {
   type ServiceStatus,
 } from "@/lib/api";
 
-function StatusLight({ status }: { status: ServiceProbeStatus | "checking" }) {
+function StatusLight({
+  status,
+  label,
+}: {
+  status: ServiceProbeStatus | "checking";
+  label: string;
+}) {
   const online = status === "online";
   const checking = status === "checking";
-  const label =
-    status === "online"
-      ? "在线"
-      : status === "offline"
-        ? "离线"
-        : status === "checking"
-          ? "检测中"
-          : "未知";
   return (
     <span className="inline-flex items-center gap-2" title={label}>
       <span
         className={clsx(
           "relative inline-block size-2.5 rounded-full shrink-0",
           online ? "bg-green-500" : "bg-gray-400",
-          checking && "animate-pulse"
+          checking && "animate-pulse",
         )}
       >
         {online && (
@@ -70,6 +69,7 @@ function formatCheckedAt(value: string | null): string {
 }
 
 export default function ServicesPage() {
+  const { t } = useI18n();
   const { pushNotification } = useToast();
   const [canEdit, setCanEdit] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -82,6 +82,19 @@ export default function ServicesPage() {
   const [draftNote, setDraftNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<ServiceStatus | null>(null);
+
+  const probeStatusLabel = (status: ServiceProbeStatus | "checking") => {
+    switch (status) {
+      case "online":
+        return t("services.probeStatus.online");
+      case "offline":
+        return t("services.probeStatus.offline");
+      case "checking":
+        return t("services.probeStatus.checking");
+      default:
+        return t("services.probeStatus.unknown");
+    }
+  };
 
   const applyRows = useCallback((data: ServiceStatus[]) => {
     setRows(data);
@@ -109,13 +122,13 @@ export default function ServicesPage() {
       const data = await probeAllServices();
       applyRows(data);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "探测失败";
+      const message = err instanceof Error ? err.message : t("services.probeFailed");
       pushNotification({ style: "error", title: message });
       await reload().catch(() => undefined);
     } finally {
       setProbing(false);
     }
-  }, [applyRows, pushNotification, reload]);
+  }, [applyRows, pushNotification, reload, t]);
 
   useEffect(() => {
     setCanEdit(hasValidToken());
@@ -126,7 +139,7 @@ export default function ServicesPage() {
         if (!cancelled) await runProbeAll();
       } catch (err: unknown) {
         if (cancelled) return;
-        const message = err instanceof Error ? err.message : "加载失败";
+        const message = err instanceof Error ? err.message : t("services.loadFailed");
         pushNotification({ style: "error", title: message });
       } finally {
         if (!cancelled) setLoading(false);
@@ -135,7 +148,7 @@ export default function ServicesPage() {
     return () => {
       cancelled = true;
     };
-  }, [pushNotification, reload, runProbeAll]);
+  }, [pushNotification, reload, runProbeAll, t]);
 
   function openCreate() {
     setEditing({
@@ -163,8 +176,8 @@ export default function ServicesPage() {
     if (!isValidAddress(draftAddress)) {
       pushNotification({
         style: "error",
-        title: "请填写有效地址",
-        description: "格式为 IP:端口，例如 1.2.3.4:8080",
+        title: t("services.invalidAddressTitle"),
+        description: t("services.invalidAddressDescription"),
       });
       return;
     }
@@ -183,9 +196,9 @@ export default function ServicesPage() {
       setEditing(null);
       await reload();
       await runProbeAll();
-      pushNotification({ style: "success", title: "已保存并完成探测" });
+      pushNotification({ style: "success", title: t("services.savedAndProbed") });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "保存失败";
+      const message = err instanceof Error ? err.message : t("services.saveFailed");
       pushNotification({ style: "error", title: message });
     } finally {
       setSaving(false);
@@ -198,9 +211,9 @@ export default function ServicesPage() {
       await deleteService(removing.id);
       setRemoving(null);
       await reload();
-      pushNotification({ style: "success", title: "已删除" });
+      pushNotification({ style: "success", title: t("services.removed") });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "删除失败";
+      const message = err instanceof Error ? err.message : t("services.removeFailed");
       pushNotification({ style: "error", title: message });
     }
   }
@@ -213,7 +226,7 @@ export default function ServicesPage() {
       setLiveStatus((prev) => ({ ...prev, [next.id]: next.last_status || "unknown" }));
     } catch (err: unknown) {
       setLiveStatus((prev) => ({ ...prev, [row.id]: "unknown" }));
-      const message = err instanceof Error ? err.message : "探测失败";
+      const message = err instanceof Error ? err.message : t("services.probeFailed");
       pushNotification({ style: "error", title: message });
     }
   }
@@ -222,8 +235,8 @@ export default function ServicesPage() {
     <div className="max-w-5xl mx-auto">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-lg font-medium text-main">服务状态</h1>
-          {!canEdit && <p className="text-sm text-control mt-1">未登录，当前为只读。</p>}
+          <h1 className="text-lg font-medium text-main">{t("services.title")}</h1>
+          {!canEdit && <p className="text-sm text-control mt-1">{t("services.readOnlyHint")}</p>}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -233,7 +246,7 @@ export default function ServicesPage() {
             className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium h-9 px-4 border border-control-border bg-control-bg text-main cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={clsx("w-4 h-4", probing && "animate-spin")} />
-            {probing ? "探测中…" : "全部探测"}
+            {probing ? t("services.probing") : t("services.probeAll")}
           </button>
           {canEdit && (
             <button
@@ -242,7 +255,7 @@ export default function ServicesPage() {
               className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium h-9 px-4 bg-accent text-accent-text hover:bg-accent-hover cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              添加
+              {t("services.add")}
             </button>
           )}
         </div>
@@ -253,11 +266,11 @@ export default function ServicesPage() {
         <table className="w-full text-sm">
           <thead className="bg-control-bg text-control">
             <tr>
-              <th className="text-left font-medium px-4 py-2">地址</th>
-              <th className="text-left font-medium px-4 py-2">协议</th>
-              <th className="text-left font-medium px-4 py-2 w-28">状态</th>
-              <th className="text-left font-medium px-4 py-2">备注</th>
-              <th className="text-left font-medium px-4 py-2">上次探测</th>
+              <th className="text-left font-medium px-4 py-2">{t("services.colAddress")}</th>
+              <th className="text-left font-medium px-4 py-2">{t("services.colProtocol")}</th>
+              <th className="text-left font-medium px-4 py-2 w-28">{t("services.colStatus")}</th>
+              <th className="text-left font-medium px-4 py-2">{t("services.colNote")}</th>
+              <th className="text-left font-medium px-4 py-2">{t("services.colLastProbe")}</th>
               <th className="px-4 py-2" />
             </tr>
           </thead>
@@ -265,38 +278,45 @@ export default function ServicesPage() {
             {rows.length === 0 && !loading && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-control">
-                  {canEdit ? "还没有服务，点击右上角添加一条 IP:端口。" : "暂无服务数据。"}
+                  {canEdit ? t("services.emptyEditable") : t("services.emptyReadOnly")}
                 </td>
               </tr>
             )}
-            {rows.map((row) => (
-              <tr key={row.id} className="border-t border-block-border">
-                <td className="px-4 py-3 text-main font-mono text-xs sm:text-sm break-all">
-                  {row.address}
-                </td>
-                <td className="px-4 py-3 text-control uppercase">{row.protocol}</td>
-                <td className="px-4 py-3 w-28 whitespace-nowrap">
-                  <StatusLight status={liveStatus[row.id] ?? row.last_status ?? "unknown"} />
-                </td>
-                <td className="px-4 py-3 text-control">{row.note || "-"}</td>
-                <td className="px-4 py-3 text-control whitespace-nowrap">
-                  {formatCheckedAt(row.last_checked_at)}
-                </td>
-                <td className="px-4 py-3 text-right w-12">
-                  <ActionDropdown
-                    actions={[
-                      { label: "测试", onClick: () => void testOne(row) },
-                      ...(canEdit
-                        ? [
-                            { label: "编辑", onClick: () => openEdit(row) },
-                            { label: "删除", danger: true, onClick: () => setRemoving(row) },
-                          ]
-                        : []),
-                    ]}
-                  />
-                </td>
-              </tr>
-            ))}
+            {rows.map((row) => {
+              const status = liveStatus[row.id] ?? row.last_status ?? "unknown";
+              return (
+                <tr key={row.id} className="border-t border-block-border">
+                  <td className="px-4 py-3 text-main font-mono text-xs sm:text-sm break-all">
+                    {row.address}
+                  </td>
+                  <td className="px-4 py-3 text-control uppercase">{row.protocol}</td>
+                  <td className="px-4 py-3 w-28 whitespace-nowrap">
+                    <StatusLight status={status} label={probeStatusLabel(status)} />
+                  </td>
+                  <td className="px-4 py-3 text-control">{row.note || "-"}</td>
+                  <td className="px-4 py-3 text-control whitespace-nowrap">
+                    {formatCheckedAt(row.last_checked_at)}
+                  </td>
+                  <td className="px-4 py-3 text-right w-12">
+                    <ActionDropdown
+                      actions={[
+                        { label: t("common.test"), onClick: () => void testOne(row) },
+                        ...(canEdit
+                          ? [
+                              { label: t("common.edit"), onClick: () => openEdit(row) },
+                              {
+                                label: t("common.delete"),
+                                danger: true,
+                                onClick: () => setRemoving(row),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -304,7 +324,7 @@ export default function ServicesPage() {
       <Modal
         isOpen={editing !== null}
         onClose={() => setEditing(null)}
-        title={editing?.id ? "编辑服务" : "添加服务"}
+        title={editing?.id ? t("services.modalEdit") : t("services.modalAdd")}
         footer={
           <>
             <button
@@ -312,7 +332,7 @@ export default function ServicesPage() {
               onClick={() => setEditing(null)}
               className="inline-flex items-center justify-center h-9 px-4 rounded-xs text-sm border border-control-border bg-control-bg text-main cursor-pointer"
             >
-              取消
+              {t("common.cancel")}
             </button>
             <button
               type="button"
@@ -320,23 +340,23 @@ export default function ServicesPage() {
               disabled={saving}
               className="inline-flex items-center justify-center h-9 px-4 rounded-xs text-sm bg-accent text-accent-text hover:bg-accent-hover cursor-pointer disabled:opacity-50"
             >
-              保存
+              {t("common.save")}
             </button>
           </>
         }
       >
         <div className="flex flex-col gap-3">
           <label className="text-sm text-control">
-            地址 <span className="text-red-500">*</span>
+            {t("services.address")} <span className="text-red-500">*</span>
             <input
               value={draftAddress}
               onChange={(event) => setDraftAddress(event.target.value)}
-              placeholder="例如 1.2.3.4:8080"
+              placeholder={t("services.placeholderAddress")}
               className="mt-1 w-full px-3 py-2 border border-block-border rounded-xs text-main bg-white font-mono"
             />
           </label>
           <label className="text-sm text-control">
-            协议
+            {t("services.protocol")}
             <select
               value={draftProtocol}
               onChange={(event) => setDraftProtocol(event.target.value as ServiceProtocol)}
@@ -347,16 +367,14 @@ export default function ServicesPage() {
             </select>
           </label>
           <label className="text-sm text-control">
-            备注（可选）
+            {t("services.noteOptional")}
             <input
               value={draftNote}
               onChange={(event) => setDraftNote(event.target.value)}
               className="mt-1 w-full px-3 py-2 border border-block-border rounded-xs text-main bg-white"
             />
           </label>
-          <p className="text-xs text-control-light">
-            状态由服务端按所选协议自动探测，无需手动选择。
-          </p>
+          <p className="text-xs text-control-light">{t("services.probeHint")}</p>
         </div>
       </Modal>
 
@@ -364,8 +382,10 @@ export default function ServicesPage() {
         isOpen={removing !== null}
         onClose={() => setRemoving(null)}
         onConfirm={() => void confirmRemove()}
-        title="删除服务"
-        description={removing ? `删除「${removing.address}」？` : ""}
+        title={t("services.deleteTitle")}
+        description={
+          removing ? t("services.deleteConfirm", { address: removing.address }) : ""
+        }
         danger
       />
     </div>

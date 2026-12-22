@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useToast } from "@/components/Toast";
+import { useI18n } from "@/i18n";
 
 export default function UrlGenerator() {
   const { pushNotification } = useToast();
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<number>(0);
   const [toggleState, setToggleState] = useState<boolean>(false);
   const [inputValue, setInputValue] = useState<string>("");
@@ -33,7 +35,7 @@ export default function UrlGenerator() {
 
   const handleGenerate = async () => {
     if (!inputValue.trim()) {
-      pushNotification({ style: "error", title: "请输入 ID" });
+      pushNotification({ style: "error", title: t("nfc.enterId") });
       return;
     }
     try {
@@ -49,19 +51,19 @@ export default function UrlGenerator() {
 
       try {
         await navigator.clipboard.writeText(urlToCopy);
-        pushNotification({ style: "success", title: "已复制到剪贴板" });
+        pushNotification({ style: "success", title: t("nfc.copied") });
       } catch {
         if (copyToClipboardFallback(urlToCopy)) {
-          pushNotification({ style: "success", title: "已复制到剪贴板" });
+          pushNotification({ style: "success", title: t("nfc.copied") });
         } else {
-          pushNotification({ style: "error", title: "复制失败" });
+          pushNotification({ style: "error", title: t("nfc.copyFailed") });
         }
       }
     } catch (err) {
       pushNotification({
         style: "error",
-        title: "生成失败",
-        description: err instanceof Error ? err.message : "Unknown error",
+        title: t("nfc.generateFailed"),
+        description: err instanceof Error ? err.message : t("common.unknownError"),
       });
     }
   };
@@ -72,7 +74,7 @@ export default function UrlGenerator() {
 
   return (
     <div className="p-4">
-      <h1 className="text-2xl font-semibold text-main mb-4">NFC 链接生成器</h1>
+      <h1 className="text-2xl font-semibold text-main mb-4">{t("nfc.title")}</h1>
 
       <div className="w-full max-w-2xl">
         <div className="flex gap-2 mb-4">
@@ -101,12 +103,12 @@ export default function UrlGenerator() {
               color: activeTab === 1 ? "var(--color-accent-text)" : "var(--color-control)",
             }}
           >
-            <Image 
-              src="/discord.svg" 
-              alt="Discord" 
-              width={16} 
+            <Image
+              src="/discord.svg"
+              alt="Discord"
+              width={16}
               height={16}
-              className={activeTab === 1 ? "brightness-0 invert" : ""} 
+              className={activeTab === 1 ? "brightness-0 invert" : ""}
             />
             Discord
           </button>
@@ -118,24 +120,24 @@ export default function UrlGenerator() {
         >
           <div className="space-y-4">
             <div>
-              <label className="textlabel block mb-2">ID</label>
-               <input
-                 type="text"
-                 value={inputValue}
-                 onChange={(e) => setInputValue(e.target.value)}
-                 placeholder="请输入您的 ID"
-                 className="w-full px-4 py-3 border border-control-border rounded-xs text-sm text-control bg-control-bg"
-                 onKeyDown={(e) => {
-                   if (e.key === "Enter") {
-                     handleGenerate();
-                   }
-                 }}
-               />
+              <label className="textlabel block mb-2">{t("nfc.idLabel")}</label>
+              <input
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder={t("nfc.placeholderId")}
+                className="w-full px-4 py-3 border border-control-border rounded-xs text-sm text-control bg-control-bg"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    handleGenerate();
+                  }
+                }}
+              />
             </div>
 
             {activeTab === 0 && (
               <div>
-                <label className="textlabel block mb-2">群组</label>
+                <label className="textlabel block mb-2">{t("nfc.group")}</label>
                 <button
                   className="relative w-14 h-7 bg-control-border transition-colors duration-300 cursor-pointer rounded-full"
                   style={{
@@ -162,7 +164,7 @@ export default function UrlGenerator() {
               color: "var(--color-accent-text)",
             }}
           >
-            生成
+            {t("nfc.generate")}
           </button>
 
           {generatedUrl && (

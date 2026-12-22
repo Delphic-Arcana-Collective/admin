@@ -3,6 +3,7 @@ import { IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastBridge } from "@/components/Toast";
 import RootLayout from "@/components/RootLayout";
+import { I18nProvider } from "@/i18n";
 
 const ibmPlexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600", "700"],
@@ -26,9 +27,11 @@ export default function Layout({
       className={`${ibmPlexMono.variable} h-full antialiased`}
     >
       <body className={`h-full ${ibmPlexMono.className}`}>
-        <ToastBridge>
-          <RootLayout>{children}</RootLayout>
-        </ToastBridge>
+        <I18nProvider>
+          <ToastBridge>
+            <RootLayout>{children}</RootLayout>
+          </ToastBridge>
+        </I18nProvider>
       </body>
     </html>
   );

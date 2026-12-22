@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n";
 
 interface ModalProps {
   isOpen: boolean;
@@ -37,7 +38,7 @@ export function Modal({ isOpen, onClose, title, children, footer, width = "32rem
         visibility: animating ? "visible" : "hidden",
         backgroundColor: "rgba(0,0,0,0.5)",
         backdropFilter: animating ? "blur(4px)" : "blur(0px)",
-        transition: "opacity 0.3s ease, visibility 0.3s ease"
+        transition: "opacity 0.3s ease, visibility 0.3s ease",
       }}
       onClick={onClose}
     >
@@ -47,7 +48,7 @@ export function Modal({ isOpen, onClose, title, children, footer, width = "32rem
           width,
           transform: animating ? "scale(1)" : "scale(0.95)",
           opacity: animating ? 1 : 0,
-          transition: "transform 0.3s ease, opacity 0.3s ease"
+          transition: "transform 0.3s ease, opacity 0.3s ease",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -88,10 +89,14 @@ export function ConfirmModal({
   onConfirm,
   title,
   description,
-  confirmText = "确认",
-  cancelText = "取消",
+  confirmText,
+  cancelText,
   danger = false,
 }: ConfirmModalProps) {
+  const { t } = useI18n();
+  const resolvedConfirm = confirmText ?? t("common.confirm");
+  const resolvedCancel = cancelText ?? t("common.cancel");
+
   return (
     <Modal
       isOpen={isOpen}
@@ -103,7 +108,7 @@ export function ConfirmModal({
             onClick={onClose}
             className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium whitespace-nowrap cursor-pointer transition-colors h-9 px-4 border border-control-border bg-control-bg hover:bg-control-bg-hover text-main active:scale-95"
           >
-            {cancelText}
+            {resolvedCancel}
           </button>
           <button
             onClick={onConfirm}
@@ -113,7 +118,7 @@ export function ConfirmModal({
                 : "bg-accent hover:bg-accent-hover text-accent-text"
             }`}
           >
-            {confirmText}
+            {resolvedConfirm}
           </button>
         </>
       }
@@ -133,7 +138,17 @@ interface FilterModalProps {
   hasSelection?: number;
 }
 
-export function FilterModal({ isOpen, onClose, title, children, onClear, onConfirm, hasSelection }: FilterModalProps) {
+export function FilterModal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  onClear,
+  onConfirm,
+  hasSelection,
+}: FilterModalProps) {
+  const { t } = useI18n();
+
   return (
     <Modal
       isOpen={isOpen}
@@ -145,13 +160,15 @@ export function FilterModal({ isOpen, onClose, title, children, onClear, onConfi
             onClick={onClear}
             className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium whitespace-nowrap cursor-pointer transition-colors h-9 px-4 border border-control-border bg-control-bg hover:bg-control-bg-hover text-main active:scale-95"
           >
-            清除
+            {t("common.clear")}
           </button>
           <button
             onClick={onConfirm}
             className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium whitespace-nowrap cursor-pointer transition-colors h-9 px-4 bg-accent hover:bg-accent-hover text-accent-text active:scale-95"
           >
-            确定{hasSelection ? ` (${hasSelection})` : ""}
+            {hasSelection
+              ? t("common.applyWithCount", { count: hasSelection })
+              : t("common.apply")}
           </button>
         </>
       }

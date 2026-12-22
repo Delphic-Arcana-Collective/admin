@@ -16,28 +16,33 @@ import {
   fetchFileAsDataUrl,
   type Exhibition,
 } from "@/lib/api";
+import { useI18n } from "@/i18n";
+import {
+  ACTIVITY_TIME_PHASE_COLORS,
+  ACTIVITY_TIME_PHASES,
+  DEFAULT_ACTIVITY_TIME_FILTER,
+  getActivityTimePhase,
+  type ActivityTimePhase,
+} from "@/lib/activityTimePhase";
+import {
+  DEFAULT_EXHIBITION_DECISION_STATUS,
+  EXHIBITION_DECISION_STATUSES,
+  EXHIBITION_DECISION_STATUS_COLORS,
+  isExhibitionDecisionStatus,
+  type ExhibitionDecisionStatusCode,
+} from "@/lib/exhibitionStatus";
 
-const statusMap: Record<string, { label: string; color: string }> = {
-  "关切": { label: "关切", color: "bg-yellow-100 text-yellow-700" },
-  "不考虑": { label: "不考虑", color: "bg-red-100 text-red-700" },
-  "待商榷": { label: "待商榷", color: "bg-gray-100 text-gray-700" },
-  "计划前往": { label: "计划前往", color: "bg-green-100 text-green-700" },
-};
-
-const statusOptions = ["关切", "待商榷", "不考虑", "计划前往"];
-
-function getTimeStatus(startDate: string | null, endDate: string | null): { label: string; color: string } | null {
-  if (!startDate || !endDate) return null;
-  const now = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Shanghai" });
-  const start = startDate.split("T")[0];
-  const end = endDate.split("T")[0];
-  if (now < start) {
-    return { label: "将至矣", color: "bg-cyan-100 text-cyan-700" };
+function filterSelectionCount(
+  selectedPhases: ActivityTimePhase[],
+  selectedRegions: string[],
+): number {
+  let count = selectedRegions.length;
+  for (const phase of ACTIVITY_TIME_PHASES) {
+    const inDefault = DEFAULT_ACTIVITY_TIME_FILTER.includes(phase);
+    const selected = selectedPhases.includes(phase);
+    if (inDefault !== selected) count += 1;
   }
-  if (now >= start && now <= end) {
-    return { label: "进行中", color: "bg-yellow-100 text-yellow-700" };
-  }
-  return { label: "已结束", color: "bg-gray-100 text-gray-700" };
+  return count;
 }
 
 function formatDate(dateStr: string | null): string {
@@ -68,10 +73,30 @@ function ExhibitionCoverImage({ exhibition, onLightbox }: { exhibition: Exhibiti
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const config = statusMap[status] || { label: status, color: "bg-gray-100 text-gray-700" };
+  const { t } = useI18n();
+  if (!isExhibitionDecisionStatus(status)) {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
+        {status}
+      </span>
+    );
+  }
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${config.color}`}>
-      {config.label}
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${EXHIBITION_DECISION_STATUS_COLORS[status]}`}
+    >
+      {t(`activities.decisionStatus.${status}`)}
+    </span>
+  );
+}
+
+function TimePhaseBadge({ phase }: { phase: ActivityTimePhase }) {
+  const { t } = useI18n();
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${ACTIVITY_TIME_PHASE_COLORS[phase]}`}
+    >
+      {t(`activities.timePhase.${phase}`)}
     </span>
   );
 }
@@ -89,9 +114,23 @@ function ExhibitionModal({
   mode: "create" | "edit";
   initialData?: Exhibition;
 }) {
+  const { t } = useI18n();
   const { pushNotification } = useToast();
   const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    region: string;
+    name: string;
+    start_date: string;
+    end_date: string;
+    location: string;
+    type: string;
+    booth_fee: string;
+    contact: string;
+    remark: string;
+    status: ExhibitionDecisionStatusCode | "";
+    description: string;
+    link: string;
+  }>({
     region: "",
     name: "",
     start_date: "",
@@ -101,7 +140,7 @@ function ExhibitionModal({
     booth_fee: "",
     contact: "",
     remark: "",
-    status: "待商榷",
+    status: DEFAULT_EXHIBITION_DECISION_STATUS,
     description: "",
     link: "",
   });
@@ -128,7 +167,9 @@ function ExhibitionModal({
           booth_fee: initialData.booth_fee || "",
           contact: initialData.contact || "",
           remark: initialData.remark || "",
-          status: initialData.status || "待商榷",
+          status: isExhibitionDecisionStatus(initialData.status)
+            ? initialData.status
+            : "",
           description: initialData.description || "",
           link: initialData.link || "",
         });
@@ -151,7 +192,7 @@ function ExhibitionModal({
           booth_fee: "",
           contact: "",
           remark: "",
-          status: "待商榷",
+          status: DEFAULT_EXHIBITION_DECISION_STATUS,
           description: "",
           link: "",
         });
@@ -168,7 +209,11 @@ function ExhibitionModal({
    const handleSubmit = async (e: React.FormEvent) => {
      e.preventDefault();
      if (!formData.region || !formData.location || !formData.name) {
-       pushNotification({ style: "error", title: "请填写必填字段" });
+       pushNotification({ style: "error", title: t("common.requiredFields") });
+       return;
+     }
+     if (!isExhibitionDecisionStatus(formData.status)) {
+       pushNotification({ style: "error", title: t("common.requiredFields") });
        return;
      }
     setSubmitting(true);
@@ -215,14 +260,14 @@ function ExhibitionModal({
       }
       pushNotification({
         style: "success",
-        title: mode === "create" ? "创建成功" : "更新成功",
+        title: mode === "create" ? t("common.createSuccess") : t("common.updateSuccess"),
       });
       onSuccess();
       onClose();
     } catch {
       pushNotification({
         style: "error",
-        title: mode === "create" ? "创建失败" : "更新失败",
+        title: mode === "create" ? t("common.createFailed") : t("common.updateFailed"),
       });
     } finally {
       setSubmitting(false);
@@ -233,7 +278,7 @@ function ExhibitionModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={mode === "create" ? "新建活动" : "编辑活动"}
+      title={mode === "create" ? t("activities.modalCreate") : t("activities.modalEdit")}
       footer={
         <>
           <button
@@ -241,7 +286,7 @@ function ExhibitionModal({
             onClick={onClose}
             className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium whitespace-nowrap cursor-pointer transition-colors h-9 px-4 border border-control-border bg-control-bg hover:bg-control-bg-hover text-main active:scale-95"
           >
-            取消
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -249,7 +294,11 @@ function ExhibitionModal({
             onClick={handleSubmit}
             className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium whitespace-nowrap cursor-pointer transition-colors h-9 px-4 bg-accent text-accent-text hover:bg-accent-hover disabled:opacity-50 active:scale-95"
           >
-            {submitting ? "提交中..." : mode === "create" ? "创建" : "更新"}
+            {submitting
+              ? t("common.submitting")
+              : mode === "create"
+                ? t("common.create")
+                : t("common.update")}
           </button>
 </>
       }
@@ -257,11 +306,11 @@ function ExhibitionModal({
        <form onSubmit={handleSubmit}>
          <div className="grid grid-cols-1 gap-y-4">
            <div>
-             <label className="textlabel block">封面图</label>
+             <label className="textlabel block">{t("activities.coverImage")}</label>
              <div className="mt-2 flex items-center gap-4">
                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 border border-control-border rounded-xs text-sm bg-control-bg hover:bg-control-bg-hover text-control">
                  <ImageIcon className="w-4 h-4" />
-                 选择图片
+                 {t("activities.chooseImage")}
                  <input
                    type="file"
                    accept="image/*"
@@ -276,49 +325,49 @@ function ExhibitionModal({
                  />
                </label>
                {previewUrl && (
-                 <img src={previewUrl} alt="预览" className="w-16 h-16 object-cover rounded-xs border border-control-border" />
+                 <img src={previewUrl} alt={t("common.preview")} className="w-16 h-16 object-cover rounded-xs border border-control-border" />
                )}
              </div>
            </div>
            <div>
              <label className="textlabel block">
-               活动名称 <span className="text-error">*</span>
+               {t("activities.name")} <span className="text-error">*</span>
              </label>
              <input
                value={formData.name}
                onChange={(e) =>
                  setFormData({ ...formData, name: e.target.value })
                }
-               placeholder="例如：香港国际灯饰展"
+               placeholder={t("activities.placeholderName")}
                className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg"
              />
            </div>
            <div>
-             <label className="textlabel block">地区 <span className="text-error">*</span>
+             <label className="textlabel block">{t("activities.region")} <span className="text-error">*</span>
              </label>
              <input
                value={formData.region}
                onChange={(e) =>
                  setFormData({ ...formData, region: e.target.value })
                }
-               placeholder="例如：香港"
+               placeholder={t("activities.placeholderRegion")}
                className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg"
              />
            </div>
            <div>
-             <label className="textlabel block">详细地址 <span className="text-error">*</span>
+             <label className="textlabel block">{t("activities.location")} <span className="text-error">*</span>
              </label>
              <input
                value={formData.location}
                onChange={(e) =>
                  setFormData({ ...formData, location: e.target.value })
                }
-               placeholder="例如：香港会议展览中心"
+               placeholder={t("activities.placeholderLocation")}
                className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg"
              />
            </div>
            <div>
-            <label className="textlabel block">附加链接</label>
+            <label className="textlabel block">{t("activities.extraLink")}</label>
             <input
               value={formData.link}
               onChange={(e) =>
@@ -330,7 +379,7 @@ function ExhibitionModal({
           </div>
           <div className="grid grid-cols-2 gap-x-4">
             <div>
-              <label className="textlabel block">开始日期</label>
+              <label className="textlabel block">{t("activities.startDate")}</label>
               <input
                 type="date"
                 value={formData.start_date}
@@ -341,7 +390,7 @@ function ExhibitionModal({
               />
             </div>
             <div>
-              <label className="textlabel block">结束日期</label>
+              <label className="textlabel block">{t("activities.endDate")}</label>
               <input
                 type="date"
                 value={formData.end_date}
@@ -354,84 +403,84 @@ function ExhibitionModal({
           </div>
           
           <div>
-            <label className="textlabel block">类型</label>
+            <label className="textlabel block">{t("activities.type")}</label>
             <input
               value={formData.type}
               onChange={(e) =>
                 setFormData({ ...formData, type: e.target.value })
               }
-              placeholder="例如：国际展会"
+              placeholder={t("activities.placeholderType")}
               className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg"
             />
           </div>
           <div>
-            <label className="textlabel block">摊位费</label>
+            <label className="textlabel block">{t("activities.boothFee")}</label>
             <input
               value={formData.booth_fee}
               onChange={(e) =>
                 setFormData({ ...formData, booth_fee: e.target.value })
               }
-              placeholder="例如：5000元"
+              placeholder={t("activities.placeholderBoothFee")}
               className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg"
             />
           </div>
           <div>
-            <label className="textlabel block">联系方式</label>
+            <label className="textlabel block">{t("activities.contact")}</label>
             <input
               value={formData.contact}
               onChange={(e) =>
                 setFormData({ ...formData, contact: e.target.value })
               }
-              placeholder="例如：联系人+电话"
+              placeholder={t("activities.placeholderContact")}
               className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg"
             />
           </div>
           <div>
-            <label className="textlabel block">状态</label>
+            <label className="textlabel block">{t("activities.status")}</label>
             <div className="textlabel flex items-center gap-x-4 mt-2">
-              {statusOptions.map((s) => (
-                <label key={s} className="flex items-center gap-x-1.5 cursor-pointer">
+              {EXHIBITION_DECISION_STATUSES.map((code) => (
+                <label key={code} className="flex items-center gap-x-1.5 cursor-pointer">
                   <input
                     type="radio"
                     name="status"
-                    checked={formData.status === s}
-                    onChange={() => setFormData({ ...formData, status: s })}
+                    checked={formData.status === code}
+                    onChange={() => setFormData({ ...formData, status: code })}
                   />
-                  {s}
+                  {t(`activities.decisionStatus.${code}`)}
                 </label>
               ))}
             </div>
           </div>
           <div>
-            <label className="textlabel block">备注</label>
+            <label className="textlabel block">{t("activities.remark")}</label>
             <textarea
               value={formData.remark}
               onChange={(e) =>
                 setFormData({ ...formData, remark: e.target.value })
               }
-              placeholder="可选填写备注信息"
+              placeholder={t("activities.placeholderRemark")}
               rows={3}
               className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg resize-none"
             />
           </div>
           <div>
-            <label className="textlabel block">详细描述</label>
+            <label className="textlabel block">{t("activities.description")}</label>
             <textarea
               value={formData.description}
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              placeholder="可选填写详细描述"
+              placeholder={t("activities.placeholderDescription")}
               rows={3}
               className="mt-2 w-full px-3 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg resize-none"
             />
           </div>
           <div>
-            <label className="textlabel block">附件</label>
+            <label className="textlabel block">{t("activities.attachments")}</label>
             <div className="mt-2">
               <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 border border-control-border rounded-xs text-sm bg-control-bg hover:bg-control-bg-hover text-control">
                 <ImageIcon className="w-4 h-4" />
-                添加附件
+                {t("activities.addAttachment")}
                 <input
                   type="file"
                   accept="image/*"
@@ -468,6 +517,7 @@ function ExhibitionModal({
 }
 
 export default function ActivitiesPage() {
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
   const [data, setData] = useState<Exhibition[]>([]);
   const [loading, setLoading] = useState(true);
@@ -478,7 +528,9 @@ export default function ActivitiesPage() {
   const { pushNotification } = useToast();
   const [showFilter, setShowFilter] = useState(false);
   const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
-  const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["进行中", "将至矣"]);
+  const [selectedTimePhases, setSelectedTimePhases] = useState<ActivityTimePhase[]>([
+    ...DEFAULT_ACTIVITY_TIME_FILTER,
+  ]);
   const [currentPage, setCurrentPage] = useState(1);
   const ROWS_PER_PAGE = 15;
   const [detailExhibition, setDetailExhibition] = useState<Exhibition | null>(null);
@@ -500,15 +552,15 @@ export default function ActivitiesPage() {
         setData(exhibitions);
         pushNotification({
           style: "success",
-          title: "数据同步成功",
+          title: t("common.syncSuccess"),
         });
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Unknown error");
+        setError(err instanceof Error ? err.message : t("common.unknownError"));
         pushNotification({
           style: "error",
-          title: "数据同步失败",
-          description: "请检查后端服务是否运行",
+          title: t("common.syncFailed"),
+          description: t("common.backendUnavailable"),
         });
       } finally {
         if (!cancelled) {
@@ -520,17 +572,17 @@ export default function ActivitiesPage() {
     return () => {
       cancelled = true;
     };
-  }, [pushNotification]);
+  }, [pushNotification, t]);
 
   const filteredData = data.filter((e) => {
-    const timeStatus = getTimeStatus(e.start_date, e.end_date);
-    const timeLabel = timeStatus?.label || "";
+    const timePhase = getActivityTimePhase(e.start_date, e.end_date);
     return (
       (e.name.includes(searchQuery) ||
-      e.location.includes(searchQuery) ||
-      e.status.includes(searchQuery)) &&
+        e.location.includes(searchQuery) ||
+        e.status.includes(searchQuery)) &&
       (selectedRegions.length === 0 || selectedRegions.includes(e.region)) &&
-      (selectedStatuses.length === 0 || selectedStatuses.includes(timeLabel))
+      (selectedTimePhases.length === 0 ||
+        (timePhase !== null && selectedTimePhases.includes(timePhase)))
     );
   });
 
@@ -540,11 +592,13 @@ export default function ActivitiesPage() {
     );
   };
 
-  const toggleStatus = (status: string) => {
-    setSelectedStatuses((prev) =>
-      prev.includes(status) ? prev.filter((s) => s !== status) : [...prev, status]
+  const toggleTimePhase = (phase: ActivityTimePhase) => {
+    setSelectedTimePhases((prev) =>
+      prev.includes(phase) ? prev.filter((s) => s !== phase) : [...prev, phase],
     );
   };
+
+  const filterCount = filterSelectionCount(selectedTimePhases, selectedRegions);
 
   const allRegions = Array.from(new Set(data.map((e) => e.region).filter(Boolean))).sort();
   const totalPages = Math.ceil(filteredData.length / ROWS_PER_PAGE);
@@ -565,7 +619,7 @@ export default function ActivitiesPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-control-light" />
            <input
              type="text"
-             placeholder="搜索活动名称、地区..."
+             placeholder={t("activities.searchPlaceholder")}
              value={searchQuery}
              onChange={(e) => setSearchQuery(e.target.value)}
              className="w-full pl-9 pr-4 py-2 border border-control-border rounded-xs text-sm text-control bg-control-bg"
@@ -577,14 +631,16 @@ export default function ActivitiesPage() {
             onClick={() => setShowFilter(true)}
           >
             <SlidersHorizontal className="w-4 h-4" />
-            筛选{selectedRegions.length > 0 || selectedStatuses.filter(s => s !== "进行中" && s !== "将至矣").length > 0 ? ` (${selectedRegions.length + selectedStatuses.filter(s => s !== "进行中" && s !== "将至矣").length})` : ""}
+            {filterCount > 0
+              ? t("activities.filterWithCount", { count: filterCount })
+              : t("common.filter")}
           </button>
           <button
             className="inline-flex items-center justify-center gap-2 rounded-xs text-sm font-medium whitespace-nowrap cursor-pointer transition-colors focus:outline-hidden h-9 px-4 bg-accent text-accent-text hover:bg-accent-hover active:scale-95"
             onClick={() => setShowCreateModal(true)}
           >
             <Plus className="w-4 h-4" />
-            新建活动
+            {t("activities.create")}
           </button>
         </div>
       </div>
@@ -592,32 +648,39 @@ export default function ActivitiesPage() {
       <FilterModal
         isOpen={showFilter}
         onClose={() => setShowFilter(false)}
-        title="筛选"
-        onClear={() => { setSelectedRegions([]); setSelectedStatuses(["进行中", "将至矣"]); }}
+        title={t("common.filter")}
+        onClear={() => {
+          setSelectedRegions([]);
+          setSelectedTimePhases([...DEFAULT_ACTIVITY_TIME_FILTER]);
+        }}
         onConfirm={() => setShowFilter(false)}
-        hasSelection={selectedRegions.length + selectedStatuses.filter(s => s !== "进行中" && s !== "将至矣").length}
+        hasSelection={filterCount || undefined}
       >
         <div className="space-y-4">
           <div>
-            <div className="text-xs font-medium text-control mb-2">活动状态</div>
+            <div className="text-xs font-medium text-control mb-2">
+              {t("activities.filterTimePhase")}
+            </div>
             <div className="flex flex-wrap gap-2">
-              {["进行中", "将至矣", "已结束"].map((status) => (
+              {ACTIVITY_TIME_PHASES.map((phase) => (
                 <button
-                  key={status}
-                  onClick={() => toggleStatus(status)}
+                  key={phase}
+                  onClick={() => toggleTimePhase(phase)}
                   className={`px-3 py-1.5 rounded-xs text-sm font-medium border transition-colors active:scale-95 ${
-                    selectedStatuses.includes(status)
+                    selectedTimePhases.includes(phase)
                       ? "border-accent bg-accent text-accent-text"
                       : "border-control-border bg-control-bg text-control hover:bg-control-bg-hover"
                   }`}
                 >
-                  {status}
+                  {t(`activities.timePhase.${phase}`)}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <div className="text-xs font-medium text-control mb-2">目标地区</div>
+            <div className="text-xs font-medium text-control mb-2">
+              {t("activities.filterRegion")}
+            </div>
             <div className="flex flex-wrap gap-2">
               {allRegions.map((region) => (
                 <button
@@ -641,9 +704,11 @@ export default function ActivitiesPage() {
       <div className="flex-1 overflow-auto p-2 sm:hidden">
         <div className="grid grid-cols-1 gap-4">
           {filteredData.map((e) => {
-            const timeStatus = getTimeStatus(e.start_date, e.end_date);
+            const timePhase = getActivityTimePhase(e.start_date, e.end_date);
             const boothFeeMatch = e.booth_fee?.match(/\d+/);
-            const boothFee = boothFeeMatch ? `${boothFeeMatch[0]}元摊位费` : null;
+            const boothFee = boothFeeMatch
+              ? t("activities.boothFeeLabel", { amount: boothFeeMatch[0] })
+              : null;
             
             return (
               <div
@@ -656,11 +721,11 @@ export default function ActivitiesPage() {
                     <ActionDropdown
                       actions={[
                         {
-                          label: "编辑",
+                          label: t("common.edit"),
                           onClick: () => setEditTarget(e),
                         },
                         {
-                          label: "删除",
+                          label: t("common.delete"),
                           danger: true,
                           onClick: () => setDeleteTarget(e),
                         },
@@ -670,11 +735,7 @@ export default function ActivitiesPage() {
                 )}
                 
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  {timeStatus && (
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${timeStatus.color}`}>
-                      {timeStatus.label}
-                    </span>
-                  )}
+                  {timePhase && <TimePhaseBadge phase={timePhase} />}
                   <StatusBadge status={e.status} />
                   {e.type && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
@@ -720,27 +781,27 @@ export default function ActivitiesPage() {
           <table className="w-full text-sm">
             <thead className="bg-control-bg sticky top-0">
               <tr className="border-b border-block-border">
-                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">活动名称</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">地区</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">日期</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">类型</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">状态</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">备注</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">{t("activities.colName")}</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">{t("activities.colRegion")}</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">{t("activities.colDate")}</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">{t("activities.colType")}</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">{t("activities.colStatus")}</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap">{t("activities.colRemark")}</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-main whitespace-nowrap w-10"></th>
               </tr>
             </thead>
             <tbody>
               {paginatedData.map((e, idx) => {
-                const timeStatus = getTimeStatus(e.start_date, e.end_date);
+                const timePhase = getActivityTimePhase(e.start_date, e.end_date);
                 return (
 <tr
                     key={e.id}
                     className={idx % 2 === 1 ? "border-b border-block-border bg-control-bg/50 group" : "border-b border-block-border group"}
                   >
                     <td className="px-4 py-3 text-control whitespace-nowrap cursor-pointer" onClick={() => setDetailExhibition(e)}>
-                      {timeStatus && (
-                        <span className={`mr-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${timeStatus.color}`}>
-                          {timeStatus.label}
+                      {timePhase && (
+                        <span className="mr-2 inline-block">
+                          <TimePhaseBadge phase={timePhase} />
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1">
@@ -766,11 +827,11 @@ export default function ActivitiesPage() {
                         <ActionDropdown
                           actions={[
                             {
-                              label: "编辑",
+                              label: t("common.edit"),
                               onClick: () => setEditTarget(e),
                             },
                             {
-                              label: "删除",
+                              label: t("common.delete"),
                               danger: true,
                               onClick: () => setDeleteTarget(e),
                             },
@@ -790,7 +851,7 @@ export default function ActivitiesPage() {
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 className="px-3 py-1 border border-control-border rounded-xs text-sm bg-control-bg hover:bg-control-bg-hover disabled:opacity-50 active:scale-95"
               >
-                上一页
+                {t("common.previousPage")}
               </button>
               <span className="text-sm text-control">
                 {currentPage} / {totalPages}
@@ -800,7 +861,7 @@ export default function ActivitiesPage() {
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 className="px-3 py-1 border border-control-border rounded-xs text-sm bg-control-bg hover:bg-control-bg-hover disabled:opacity-50 active:scale-95"
               >
-                下一页
+                {t("common.nextPage")}
               </button>
             </div>
           )}
@@ -824,18 +885,20 @@ export default function ActivitiesPage() {
       />
       <ConfirmModal
         isOpen={!!deleteTarget}
-        title="确认删除"
-        description={`确定要删除 "${deleteTarget?.name}" 吗？此操作不可撤销。`}
+        title={t("common.confirmDelete")}
+        description={t("common.confirmDeleteDescription", {
+          name: deleteTarget?.name ?? "",
+        })}
         onClose={() => setDeleteTarget(null)}
         onConfirm={async () => {
           if (!deleteTarget) return;
           try {
             await deleteExhibition(deleteTarget.id);
-            pushNotification({ style: "success", title: "删除成功" });
+            pushNotification({ style: "success", title: t("common.deleteSuccess") });
             const exhibitions = await listExhibitions();
             setData(exhibitions);
           } catch {
-            pushNotification({ style: "error", title: "删除失败" });
+            pushNotification({ style: "error", title: t("common.deleteFailed") });
           }
           setDeleteTarget(null);
         }}
@@ -861,7 +924,7 @@ export default function ActivitiesPage() {
       <Modal
         isOpen={!!detailExhibition}
         onClose={() => setDetailExhibition(null)}
-        title="活动详情"
+        title={t("activities.detailTitle")}
       >
         <div className="space-y-4">
           {cachedDetailExhibition && (
@@ -886,25 +949,25 @@ export default function ActivitiesPage() {
           </div>
           {cachedDetailExhibition?.description && (
             <div>
-              <label className="textlabel block mb-1">详细描述</label>
+              <label className="textlabel block mb-1">{t("activities.description")}</label>
               <p className="text-sm text-control whitespace-pre-wrap">{cachedDetailExhibition.description}</p>
             </div>
           )}
           {cachedDetailExhibition?.booth_fee && (
             <div>
-              <label className="textlabel block mb-1">摊位费</label>
+              <label className="textlabel block mb-1">{t("activities.boothFee")}</label>
               <p className="text-sm text-control">{cachedDetailExhibition.booth_fee}</p>
             </div>
           )}
           {cachedDetailExhibition?.contact && (
             <div>
-              <label className="textlabel block mb-1">联系方式</label>
+              <label className="textlabel block mb-1">{t("activities.contact")}</label>
               <p className="text-sm text-control">{cachedDetailExhibition.contact}</p>
             </div>
           )}
           {cachedDetailExhibition?.remark && (
             <div>
-              <label className="textlabel block mb-1">备注</label>
+              <label className="textlabel block mb-1">{t("activities.remark")}</label>
               <p className="text-sm text-control whitespace-pre-wrap">{cachedDetailExhibition.remark}</p>
             </div>
           )}
@@ -918,7 +981,7 @@ export default function ActivitiesPage() {
         >
           <img
             src={lightboxImage}
-            alt="预览"
+            alt={t("common.preview")}
             className="max-w-[90vw] max-h-[90vh] object-contain"
           />
           <button

@@ -1,6 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
+import { useI18n } from "@/i18n";
 
 interface LoadingSpinnerProps {
   size?: "small" | "medium" | "large";
@@ -52,6 +53,8 @@ export function LoadingSpinner({ size = "medium", className }: LoadingSpinnerPro
 }
 
 export function LoadingOverlay({ className }: { className?: string }) {
+  const { t } = useI18n();
+
   return (
     <div
       className={clsx(
@@ -60,7 +63,7 @@ export function LoadingOverlay({ className }: { className?: string }) {
       )}
     >
       <LoadingSpinner size="large" />
-      <span className="text-sm text-control">加载中...</span>
+      <span className="text-sm text-control">{t("common.loading")}</span>
     </div>
   );
 }

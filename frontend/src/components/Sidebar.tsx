@@ -15,9 +15,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useMemo } from "react";
 import { clsx } from "clsx";
+import { useI18n } from "@/i18n";
 
 interface SidebarItem {
-  title?: string;
   name?: string;
   path?: string;
   icon?: React.ComponentType<{ className?: string }>;
@@ -32,21 +32,18 @@ interface SidebarProps {
 
 const sidebarItems: SidebarItem[] = [
   {
-    title: "总览",
     icon: LayoutDashboard,
     name: "dashboard",
     path: "/",
     type: "route",
   },
   {
-    title: "活动",
     icon: Activity,
     name: "activities",
     path: "/activities",
     type: "route",
   },
   {
-    title: "资金流水",
     icon: Wallet,
     name: "transactions",
     path: "/transactions",
@@ -57,14 +54,12 @@ const sidebarItems: SidebarItem[] = [
     name: "",
   },
   {
-    title: "服务状态",
     icon: Server,
     name: "services",
     path: "/services",
     type: "route",
   },
   {
-    title: "NFC 链接生成器",
     icon: Link2,
     name: "nfc",
     path: "/nfc",
@@ -75,7 +70,6 @@ const sidebarItems: SidebarItem[] = [
     name: "",
   },
   {
-    title: "Agent",
     icon: Bot,
     name: "agent",
     path: "/agent",
@@ -92,6 +86,7 @@ function getItemClass(item: SidebarItem, currentPath: string): string[] {
 }
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const [expandedSet, setExpandedSet] = useState<Set<string>>(new Set());
 
@@ -130,7 +125,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                   classes.join(" ")
                 )}
               >
-                {child.title}
+                {child.name ? t(`sidebar.${child.name}`) : null}
               </Link>
             );
           }
@@ -165,7 +160,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           )}
         >
           {Icon && <Icon className="mr-2 w-5 h-5 text-gray-500" />}
-          {item.title}
+          {item.name ? t(`sidebar.${item.name}`) : null}
         </Link>
       );
     }
@@ -186,7 +181,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             onClick={() => hasChildren && toggleExpand(key)}
           >
             {Icon && <Icon className="mr-2 w-5 h-5 text-gray-500" />}
-            {item.title}
+            {item.name ? t(`sidebar.${item.name}`) : null}
             {hasChildren && (
               <div className="ml-auto text-gray-500">
                 {isExpanded ? (
@@ -215,7 +210,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             className={`absolute top-2 right-2 p-1 hover:bg-gray-200 rounded transition-all duration-300 cursor-pointer ${
               collapsed ? "opacity-0 pointer-events-none" : "opacity-100"
             }`}
-            aria-label="关闭侧边栏"
+            aria-label={t("sidebar.closeSidebar")}
           >
             <X className="w-5 h-5 text-gray-600" />
           </button>

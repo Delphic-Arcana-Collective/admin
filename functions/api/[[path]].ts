@@ -372,11 +372,26 @@ function optionalDate(value: unknown): string | null {
   return raw.slice(0, 10);
 }
 
+const EXHIBITION_DECISION_STATUSES = new Set([
+  "concerned",
+  "pending_discussion",
+  "not_considering",
+  "planned",
+]);
+
+function exhibitionDecisionStatus(value: unknown): string | null {
+  const raw = text(value).trim();
+  if (!raw) return "pending_discussion";
+  if (!EXHIBITION_DECISION_STATUSES.has(raw)) return null;
+  return raw;
+}
+
 async function createExhibition(db: Database, body: Record<string, unknown>): Promise<Response> {
   const region = text(body.region);
   const name = text(body.name);
   if (!region || !name) return fail("region and name are required", 400);
-  const status = text(body.status) || "待商榷";
+  const status = exhibitionDecisionStatus(body.status);
+  if (!status) return fail("invalid exhibition status", 400);
   const created = nowIso();
   const cover = body.cover_image_id == null || body.cover_image_id === "" ? null : num(body.cover_image_id);
   const inserted = await db
@@ -423,6 +438,9 @@ async function updateExhibition(db: Database, id: number, body: Record<string, u
     .first<Record<string, unknown>>();
   if (!existing) return fail("not found", 404);
   if (!createdToday(text(existing.created_at))) return fail("only records created today can be changed", 403);
+  if (body.status !== undefined && text(body.status).trim()) {
+    if (!exhibitionDecisionStatus(body.status)) return fail("invalid exhibition status", 400);
+  }
   const assignments: string[] = [];
   const values: SqlValue[] = [];
   const setText = (column: string, key: string) => {

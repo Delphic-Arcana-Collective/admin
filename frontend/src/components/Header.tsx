@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useI18n } from "@/i18n";
 
 interface HeaderProps {
   sidebarCollapsed: boolean;
@@ -8,6 +9,8 @@ interface HeaderProps {
 }
 
 export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
+  const { t } = useI18n();
+
   return (
     <header className="h-10 px-3 sm:px-4 my-1 flex items-center justify-between border-b border-gray-200 bg-white">
       <div className="flex items-center gap-x-1 sm:gap-x-3">
@@ -16,7 +19,7 @@ export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
           className={`relative w-8 h-8 flex items-center justify-center rounded hover:bg-gray-100 transition-all duration-300 cursor-pointer ${
             sidebarCollapsed ? "opacity-100" : "opacity-0 pointer-events-none"
           }`}
-          aria-label="展开侧边栏"
+          aria-label={t("header.expandSidebar")}
         >
           <div className="relative w-5 h-4">
             <span className="absolute left-0 top-0 h-0.5 w-5 bg-gray-600 rounded" />
@@ -30,7 +33,7 @@ export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
         <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-100">
           <Image
             src="/delphic.png"
-            alt="头像"
+            alt={t("common.avatar")}
             width={32}
             height={32}
             className="w-full h-full object-cover"

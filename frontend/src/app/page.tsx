@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/components/Toast";
 import { LoadingOverlay } from "@/components/LoadingSpinner";
 import { getDashboard, getMonthlyStats, type DashboardData, type MonthlyStat } from "@/lib/api";
+import { useI18n } from "@/i18n";
 
 function useCountUp(target: number, duration: number = 1000) {
   const [count, setCount] = useState(0);
@@ -165,6 +166,7 @@ function LineChart({
 }
 
 export default function Home() {
+  const { t, formatDateTime, formatNumber } = useI18n();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [monthlyStats, setMonthlyStats] = useState<MonthlyStat[]>([]);
@@ -183,8 +185,8 @@ export default function Home() {
         if (cancelled) return;
         pushNotification({
           style: "error",
-          title: "获取数据失败",
-          description: "请检查后端服务是否运行",
+          title: t("common.fetchFailed"),
+          description: t("common.backendUnavailable"),
         });
       } finally {
         if (!cancelled) {
@@ -193,7 +195,7 @@ export default function Home() {
       }
     }
     fetchDashboard();
-  }, [pushNotification]);
+  }, [pushNotification, t]);
 
   // 获取月度统计
   useEffect(() => {
@@ -207,8 +209,8 @@ export default function Home() {
         if (cancelled) return;
         pushNotification({
           style: "error",
-          title: "获取月度统计失败",
-          description: "请检查后端服务是否运行",
+          title: t("common.fetchMonthlyFailed"),
+          description: t("common.backendUnavailable"),
         });
       }
     }
@@ -216,7 +218,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [pushNotification]);
+  }, [pushNotification, t]);
 
   // 构建图表数据：填充最近 12 个月
   const chartData = (() => {
@@ -232,7 +234,7 @@ export default function Home() {
       const stat = statsMap.get(key);
       // 费用存的是负数，取绝对值显示
       list.push({
-        label: `${d.getMonth() + 1}月`,
+        label: t("dashboard.monthShort", { month: d.getMonth() + 1 }),
         income: stat?.income ?? 0,
         expense: stat ? Math.abs(stat.expense ?? 0) : 0,
       });
@@ -248,31 +250,19 @@ export default function Home() {
     );
   }
 
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return "-";
-    const date = new Date(dateStr);
-    return date.toLocaleString("zh-CN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
   return (
     <div className="p-2 sm:p-4">
-      <h1 className="text-xl sm:text-2xl font-semibold text-main mb-4">总览</h1>
+      <h1 className="text-xl sm:text-2xl font-semibold text-main mb-4">{t("dashboard.title")}</h1>
       <div className="flex flex-wrap gap-4">
         {/* 资金盈余卡片 */}
         <div className="w-full max-w-md">
           <div className="border border-block-border rounded-xs p-3 sm:p-4">
-            <div className="text-sm text-control mb-2">资金盈余</div>
+            <div className="text-sm text-control mb-2">{t("dashboard.fundSurplus")}</div>
             <div className="flex items-baseline gap-1">
               <span className="text-2xl sm:text-3xl font-bold text-main">¥</span>
               <span className="text-[2rem] sm:text-[2.8rem] font-bold text-main">
                 {animatedBalance >= 0 ? "+" : "-"}
-                {Math.abs(animatedBalance).toLocaleString("zh-CN", {
+                {formatNumber(Math.abs(animatedBalance), {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
@@ -280,18 +270,18 @@ export default function Home() {
             </div>
             <div className="mt-3 space-y-1">
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-control-light">总收入</span>
+                <span className="text-control-light">{t("dashboard.totalIncome")}</span>
                 <span className="text-control font-medium">
-                  ¥ {(data?.total_income ?? 0).toLocaleString("zh-CN", {
+                  ¥ {formatNumber(data?.total_income ?? 0, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-control-light">总支出</span>
+                <span className="text-control-light">{t("dashboard.totalExpense")}</span>
                 <span className="text-control font-medium">
-                  ¥ {(data?.total_expense ?? 0).toLocaleString("zh-CN", {
+                  ¥ {formatNumber(data?.total_expense ?? 0, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
@@ -299,7 +289,9 @@ export default function Home() {
               </div>
             </div>
             <div className="mt-3 text-xs text-control-light">
-              最新流水产生时间：{formatDate(data?.last_flow_date || null)}
+              {t("dashboard.lastFlowTime", {
+                time: formatDateTime(data?.last_flow_date || null),
+              })}
             </div>
           </div>
         </div>
@@ -308,14 +300,14 @@ export default function Home() {
         <div className="w-full">
           <div className="border border-block-border rounded-xs p-3 sm:p-4">
             <div className="flex items-center gap-4 text-sm text-control mb-2">
-              <span>月度收支</span>
+              <span>{t("dashboard.monthlyChart")}</span>
               <span className="flex items-center gap-1 text-xs">
                 <span className="w-3 h-0.5 inline-block bg-red-500" />
-                收入
+                {t("dashboard.income")}
               </span>
               <span className="flex items-center gap-1 text-xs">
                 <span className="w-3 h-0.5 inline-block bg-green-500" />
-                支出
+                {t("dashboard.expense")}
               </span>
             </div>
             <LineChart data={chartData} />
