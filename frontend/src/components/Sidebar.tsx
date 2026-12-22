@@ -8,6 +8,7 @@ import {
   Wallet,
   LayoutDashboard,
   Link2,
+  Bot,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -67,6 +68,17 @@ const sidebarItems: SidebarItem[] = [
     icon: Link2,
     name: "nfc",
     path: "/nfc",
+    type: "route",
+  },
+  {
+    type: "divider",
+    name: "",
+  },
+  {
+    title: "Agent",
+    icon: Bot,
+    name: "agent",
+    path: "/agent",
     type: "route",
   },
 ];

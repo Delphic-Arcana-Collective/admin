@@ -2,15 +2,20 @@
 
 Back-office for Delphic Arcana Collection: fund flows, exhibitions, and NFC links.
 
-The panel is a Next.js static export in `frontend/`. The API is a Cloudflare Pages Function in `functions/`, and the data lives in Cloudflare D1.
+The panel is a Next.js app in `frontend/`. Production runs as standalone Next on the Delphic gateway (`server.delphic.studio`); Cloudflare Pages / D1 in this repo is legacy.
 
 ## Local development
+
+Sign-in and API go through the **Delphic gateway** (browser use **`http://8.138.89.161:24080`**, not Cloudflare `*.delphic.studio` hosts):
+
+- Login UI: `http://8.138.89.161:24080/auth/`
+- Admin API: `http://8.138.89.161:24080/admin/api/...`
 
 ```bash
 cd frontend && pnpm install && pnpm dev
 ```
 
-Deploy and D1 are configured in [`wrangler.jsonc`](wrangler.jsonc).
+Local `next.dev` redirects to the gateway auth URL and rewrites `/api/*` to `http://8.138.89.161:24080/admin/api/*` (same-origin, avoids CORS). See [`frontend/.env.example`](frontend/.env.example). Optional: run [`auth`](../auth) with `npm run.dev` only when changing the login page.
 
 ## Accent
 

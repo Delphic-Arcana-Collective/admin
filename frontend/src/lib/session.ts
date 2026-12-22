@@ -1,7 +1,18 @@
 const STORAGE_KEY = "delphic_token";
-const AUTH_ORIGIN =
-  (typeof process !== "undefined" && process.env.NEXT_PUBLIC_AUTH_ORIGIN) ||
-  "https://auth.delphic.studio";
+/** Delphic gateway on server.delphic.studio (frp → public IP). Domains are not used for browser access. */
+export const DELPHIC_GATEWAY_ORIGIN = "http://8.138.89.161:24080";
+const DEFAULT_AUTH_ORIGIN = `${DELPHIC_GATEWAY_ORIGIN}/auth`;
+
+function isLocalHost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
+/** Login UI origin (no trailing slash). */
+export function authOrigin(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_AUTH_ORIGIN?.replace(/\/$/, "");
+  if (fromEnv) return fromEnv;
+  return DEFAULT_AUTH_ORIGIN;
+}
 
 export function storeFragmentToken(): void {
   const raw = window.location.hash.startsWith("#")
@@ -53,12 +64,14 @@ export function clearSession(): void {
   sessionStorage.removeItem(STORAGE_KEY);
   const base = `${STORAGE_KEY}=; Path=/; Max-Age=0; SameSite=Lax`;
   document.cookie = base;
-  document.cookie = `${base}; Domain=.delphic.studio; Secure`;
+  if (typeof window !== "undefined" && !isLocalHost(window.location.hostname)) {
+    document.cookie = `${base}; Domain=.delphic.studio; Secure`;
+  }
 }
 
 export function redirectToAuth(): void {
   const page = window.location.origin + window.location.pathname + window.location.search;
-  window.location.replace(`${AUTH_ORIGIN}/?redirect=${encodeURIComponent(page)}`);
+  window.location.replace(`${authOrigin()}/?redirect=${encodeURIComponent(page)}`);
 }
 
 export function hasValidToken(): boolean {

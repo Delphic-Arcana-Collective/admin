@@ -15,6 +15,7 @@ export default function RootLayout({
   const [ready, setReady] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const openWithoutToken = pathname === "/services";
+  const agentPage = pathname === "/agent";
 
   useEffect(() => {
     if (openWithoutToken || hasValidToken()) {
@@ -29,7 +30,6 @@ export default function RootLayout({
   return (
     <div className="h-full flex flex-col overflow-hidden relative">
       <div className="flex-1 flex overflow-hidden">
-        {/* 移动端侧边栏遮罩 */}
         {!sidebarCollapsed && (
           <div
             className="fixed inset-0 bg-black/30 z-40 lg:hidden"
@@ -55,7 +55,15 @@ export default function RootLayout({
             sidebarCollapsed={sidebarCollapsed}
             onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)}
           />
-          <main className="flex-1 overflow-y-auto p-2 sm:p-4">{children}</main>
+          <main
+            className={
+              agentPage
+                ? "flex-1 min-h-0 overflow-hidden p-2 sm:p-4"
+                : "flex-1 overflow-y-auto p-2 sm:p-4"
+            }
+          >
+            {children}
+          </main>
         </div>
       </div>
     </div>

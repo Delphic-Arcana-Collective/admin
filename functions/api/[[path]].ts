@@ -27,11 +27,32 @@ interface RouteContext {
   params: { path?: string | string[] };
 }
 
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" },
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Max-Age": "86400",
+};
+
+function withCors(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(key, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   });
+}
+
+function json(data: unknown, status = 200): Response {
+  return withCors(
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { "content-type": "application/json; charset=utf-8" },
+    }),
+  );
 }
 
 function fail(message: string, status: number): Response {
@@ -794,6 +815,9 @@ async function route(context: RouteContext, method: string, parts: string[]): Pr
 export async function onRequest(context: RouteContext): Promise<Response> {
   try {
     const method = context.request.method.toUpperCase();
+    if (method === "OPTIONS") {
+      return withCors(new Response(null, { status: 204 }));
+    }
     const parts = segments(context.params.path);
     const publicServices =
       parts[0] === "services" &&
