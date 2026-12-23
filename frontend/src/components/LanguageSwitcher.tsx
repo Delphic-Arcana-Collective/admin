@@ -1,26 +1,51 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { useI18n, type Locale } from "@/i18n";
 
-const ITEM_WIDTH = 20;
-
 const languages: { locale: Locale; label: string }[] = [
-  { locale: "ja", label: "JP" },
-  { locale: "en", label: "EN" },
-  { locale: "zh-CN", label: "ZH" },
+  { locale: "ja", label: "日本語" },
+  { locale: "en", label: "English" },
+  { locale: "zh-CN", label: "中文" },
 ];
 
 export function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n();
-  const selectedIndex = languages.findIndex((item) => item.locale === locale);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const buttonRefs = useRef<Partial<Record<Locale, HTMLButtonElement | null>>>(
+    {},
+  );
+  const [underline, setUnderline] = useState({ left: 0, width: 0 });
+
+  useLayoutEffect(() => {
+    const updateUnderline = () => {
+      const group = groupRef.current;
+      const button = buttonRefs.current[locale];
+      if (!group || !button) return;
+      const groupRect = group.getBoundingClientRect();
+      const buttonRect = button.getBoundingClientRect();
+      setUnderline({
+        left: buttonRect.left - groupRect.left,
+        width: buttonRect.width,
+      });
+    };
+
+    updateUnderline();
+    window.addEventListener("resize", updateUnderline);
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) updateUnderline();
+    });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("resize", updateUnderline);
+    };
+  }, [locale]);
 
   return (
     <div
-      className="relative inline-block cursor-pointer select-none"
-      style={{
-        width: ITEM_WIDTH * languages.length + (languages.length - 1),
-      }}
+      ref={groupRef}
+      className="relative inline-flex min-w-0 max-w-full cursor-pointer select-none"
       role="group"
       aria-label={t("header.languageSwitch")}
     >
@@ -31,13 +56,12 @@ export function LanguageSwitcher() {
             <Fragment key={code}>
               <button
                 type="button"
-                className={`relative text-center text-xs transition-colors duration-300 ${
+                ref={(node) => {
+                  buttonRefs.current[code] = node;
+                }}
+                className={`relative shrink-0 whitespace-nowrap text-center text-[11px] leading-6 transition-colors duration-300 sm:text-xs ${
                   isActive ? "text-gray-900" : "text-gray-400"
                 }`}
-                style={{
-                  width: ITEM_WIDTH,
-                  lineHeight: "1.5rem",
-                }}
                 aria-pressed={isActive}
                 onClick={() => {
                   if (code !== locale) setLocale(code);
@@ -46,18 +70,20 @@ export function LanguageSwitcher() {
                 {label}
               </button>
               {idx < languages.length - 1 ? (
-                <div className="mx-1 select-none text-gray-400">|</div>
+                <div className="mx-0.5 shrink-0 select-none text-[11px] text-gray-400 sm:mx-1 sm:text-xs">
+                  |
+                </div>
               ) : null}
             </Fragment>
           );
         })}
       </div>
       <span
-        className="absolute bottom-0 h-[2px] bg-gray-900 ease-in-out"
+        className="absolute bottom-0 h-px bg-gray-900 ease-in-out"
         style={{
-          left: Math.max(selectedIndex, 0) * (ITEM_WIDTH + 12),
-          width: 16,
-          transition: "left 0.3s",
+          left: underline.left,
+          width: underline.width,
+          transition: "left 0.3s, width 0.3s",
         }}
       />
     </div>

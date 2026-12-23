@@ -13,8 +13,8 @@ export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
   const { t } = useI18n();
 
   return (
-    <header className="h-10 px-3 sm:px-4 my-1 flex items-center justify-between border-b border-gray-200 bg-white">
-      <div className="flex items-center gap-x-1 sm:gap-x-3">
+    <header className="h-10 px-3 sm:px-4 my-1 flex items-center justify-between gap-2 border-b border-gray-200 bg-white">
+      <div className="flex shrink-0 items-center gap-x-1 sm:gap-x-3">
         <button
           onClick={onMenuClick}
           className={`relative w-8 h-8 flex items-center justify-center rounded hover:bg-gray-100 transition-all duration-300 cursor-pointer ${
@@ -30,9 +30,9 @@ export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
         </button>
       </div>
 
-      <div className="flex items-center gap-x-3">
+      <div className="flex min-w-0 items-center justify-end gap-x-2 sm:gap-x-3">
         <LanguageSwitcher />
-        <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-100">
+        <div className="h-8 w-8 shrink-0 rounded-full overflow-hidden bg-gray-100">
           <Image
             src="/delphic.png"
             alt={t("common.avatar")}
