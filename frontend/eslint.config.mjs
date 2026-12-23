@@ -12,7 +12,7 @@ const compat = new FlatCompat({
 
 const eslintConfig = defineConfig([
   ...compat.extends("next/core-web-vitals", "next/typescript"),
-  globalIgnores([".next/**", "dist/**"]),
+  globalIgnores([".next/**", "out/**", "dist/**", "next-env.d.ts"]),
   {
     rules: {
       "@next/next/no-html-link-for-pages": "off",

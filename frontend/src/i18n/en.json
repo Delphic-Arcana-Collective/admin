@@ -188,6 +188,17 @@
     "sendMessage": "Send message",
     "stopGenerating": "Stop generating",
     "modelLabel": "Model: DeepSeek V4.1 Flash",
-    "voiceInput": "Start voice input"
+    "voiceInput": "Start voice input",
+    "thinking": "Thinking",
+    "reasoning": "Reasoning",
+    "thinkingPlaceholder": "Working through this…",
+    "connecting": "Connecting",
+    "copyResponse": "Copy response",
+    "messageTiming": "Message timing",
+    "timingFirstToken": "First token",
+    "timingTotal": "Total",
+    "timingSpeed": "Speed",
+    "timingChunks": "Chunks",
+    "timingTokens": "Tokens"
   }
 }

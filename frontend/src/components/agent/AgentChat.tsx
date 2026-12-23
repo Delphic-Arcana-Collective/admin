@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import {
+  ActionBarPrimitive,
   AuiIf,
   AttachmentPrimitive,
   ComposerPrimitive,
-  ErrorPrimitive,
   MessagePartPrimitive,
   MessagePrimitive,
   ThreadListItemPrimitive,
@@ -13,13 +14,17 @@ import {
   ThreadPrimitive,
   useAuiState,
 } from "@assistant-ui/react";
-import { ArrowUp, Bot, ChevronDown, Mic, Plus, Square, Trash2, X } from "lucide-react";
+import { ArrowUp, Bot, Check, ChevronDown, Copy, Mic, Plus, Square, Trash2, X } from "lucide-react";
+import { AgentAssistantMessage } from "@/components/agent/AgentAssistantMessage";
 import { AgentRuntimeProvider } from "@/components/agent/AgentRuntimeProvider";
 import { useI18n } from "@/i18n";
 
 function UserMessage() {
+  const { t } = useI18n();
+  const isCopied = useAuiState((state) => state.message.isCopied);
+
   return (
-    <MessagePrimitive.Root className="flex justify-end">
+    <MessagePrimitive.Root className="flex flex-col items-end gap-1">
       <div className="max-w-[min(85%,42rem)] rounded-xs bg-gray-800 px-3 py-2 text-sm text-white">
         <MessagePrimitive.Parts
           components={{
@@ -29,19 +34,22 @@ function UserMessage() {
           }}
         />
       </div>
-    </MessagePrimitive.Root>
-  );
-}
-
-function AssistantMessage() {
-  return (
-    <MessagePrimitive.Root className="flex flex-col items-start gap-1">
-      <div className="max-w-[min(85%,42rem)] rounded-xs bg-gray-100 px-3 py-2 text-sm text-gray-800">
-        <MessagePrimitive.Parts />
-      </div>
-      <ErrorPrimitive.Root className="max-w-[min(85%,42rem)] rounded-xs bg-red-50 px-3 py-2 text-sm text-red-600">
-        <ErrorPrimitive.Message />
-      </ErrorPrimitive.Root>
+      <ActionBarPrimitive.Root
+        hideWhenRunning
+        autohide="never"
+        className="flex items-center"
+      >
+        <ActionBarPrimitive.Copy
+          aria-label={t("agent.copyResponse")}
+          className="grid size-7 place-items-center rounded-[8px] text-gray-500 transition-colors hover:bg-black/[0.04] hover:text-gray-800 disabled:opacity-40"
+        >
+          {isCopied ? (
+            <Check className="size-3.5" strokeWidth={2} />
+          ) : (
+            <Copy className="size-3.5" strokeWidth={2} />
+          )}
+        </ActionBarPrimitive.Copy>
+      </ActionBarPrimitive.Root>
     </MessagePrimitive.Root>
   );
 }
@@ -104,9 +112,12 @@ function ComposerAttachment() {
     <AttachmentPrimitive.Root className="aui-attachment-root relative">
       <div className="relative size-14 overflow-hidden rounded-[8px] bg-gray-100 ring-1 ring-black/10 ring-inset">
         {previewUrl ? (
-          <img
+          <Image
             src={previewUrl}
             alt={name}
+            width={56}
+            height={56}
+            unoptimized
             className="size-full object-cover"
           />
         ) : (
@@ -163,7 +174,7 @@ function AgentComposer({ landing }: { landing?: boolean }) {
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="flex size-3.5 shrink-0 items-center justify-center">
-                    <img
+                    <Image
                       className="size-3.5"
                       alt=""
                       src="/icons/deepseek.svg"
@@ -232,7 +243,7 @@ function AgentThread() {
           <ThreadPrimitive.Messages>
             {({ message }) => {
               if (message.role === "user") return <UserMessage />;
-              return <AssistantMessage />;
+              return <AgentAssistantMessage />;
             }}
           </ThreadPrimitive.Messages>
         </ThreadPrimitive.Viewport>

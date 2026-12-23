@@ -93,7 +93,6 @@ function LineChart({
   const yTicks = [];
   for (let i = 0; i <= ticks; i++) {
     const val = (maxVal / ticks) * i;
-    const y = yScale(val);
     yTicks.push(val);
   }
 
@@ -195,6 +194,9 @@ export default function Home() {
       }
     }
     fetchDashboard();
+    return () => {
+      cancelled = true;
+    };
   }, [pushNotification, t]);
 
   // 获取月度统计

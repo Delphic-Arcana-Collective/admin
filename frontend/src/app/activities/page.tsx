@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import NextImage from "next/image";
 import { Search, Plus, SlidersHorizontal, Link as LinkIcon, Image as ImageIcon, Maximize2, X } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { LoadingOverlay } from "@/components/LoadingSpinner";
@@ -60,9 +61,12 @@ function ExhibitionCoverImage({ exhibition, onLightbox }: { exhibition: Exhibiti
   if (!imgUrl) return null;
   return (
     <div className="relative group cursor-pointer" onClick={() => onLightbox(imgUrl)}>
-      <img
+      <NextImage
         src={imgUrl}
         alt={exhibition.name}
+        width={960}
+        height={320}
+        unoptimized
         className="w-full max-h-80 object-contain rounded-xs bg-gray-100"
       />
       <div className="absolute bottom-2 right-2 bg-black/50 rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -325,7 +329,7 @@ function ExhibitionModal({
                  />
                </label>
                {previewUrl && (
-                 <img src={previewUrl} alt={t("common.preview")} className="w-16 h-16 object-cover rounded-xs border border-control-border" />
+                 <NextImage src={previewUrl} alt={t("common.preview")} width={64} height={64} unoptimized className="w-16 h-16 object-cover rounded-xs border border-control-border" />
                )}
              </div>
            </div>
@@ -496,7 +500,7 @@ function ExhibitionModal({
                 <div className="mt-2 flex flex-wrap gap-2">
                   {attachmentFiles.map((file, i) => (
                     <div key={i} className="relative">
-                      <img src={URL.createObjectURL(file)} alt="" className="w-12 h-12 object-cover rounded-xs border border-control-border" />
+                      <NextImage src={URL.createObjectURL(file)} alt="" width={48} height={48} unoptimized className="w-12 h-12 object-cover rounded-xs border border-control-border" />
                       <button
                         type="button"
                         onClick={() => setAttachmentFiles((prev) => prev.filter((_, idx) => idx !== i))}
@@ -979,9 +983,12 @@ export default function ActivitiesPage() {
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 cursor-pointer"
           onClick={() => setLightboxImage(null)}
         >
-          <img
+          <NextImage
             src={lightboxImage}
             alt={t("common.preview")}
+            width={1600}
+            height={1200}
+            unoptimized
             className="max-w-[90vw] max-h-[90vh] object-contain"
           />
           <button
