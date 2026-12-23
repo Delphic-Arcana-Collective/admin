@@ -19,6 +19,50 @@ import { AgentAssistantMessage } from "@/components/agent/AgentAssistantMessage"
 import { AgentRuntimeProvider } from "@/components/agent/AgentRuntimeProvider";
 import { useI18n } from "@/i18n";
 
+function useAttachmentPreviewUrl() {
+  const file = useAuiState((state) => state.attachment.file);
+  const content = useAuiState((state) => state.attachment.content);
+  const imagePart = content?.find((part) => part.type === "image");
+  const imageFromContent =
+    imagePart && imagePart.type === "image" ? imagePart.image : undefined;
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (imageFromContent) {
+      setPreviewUrl(imageFromContent);
+      return;
+    }
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file, imageFromContent]);
+
+  return previewUrl;
+}
+
+function UserMessageAttachment() {
+  const name = useAuiState((state) => state.attachment.name);
+  const type = useAuiState((state) => state.attachment.type);
+  const previewUrl = useAttachmentPreviewUrl();
+
+  if (type !== "image" || !previewUrl) return null;
+
+  return (
+    <AttachmentPrimitive.Root className="aui-user-attachment-root">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={previewUrl}
+        alt={name}
+        className="mt-2 max-h-56 max-w-full rounded-xs object-contain"
+      />
+    </AttachmentPrimitive.Root>
+  );
+}
+
 function UserMessage() {
   const { t } = useI18n();
   const isCopied = useAuiState((state) => state.message.isCopied);
@@ -26,6 +70,9 @@ function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex flex-col items-end gap-1">
       <div className="max-w-[min(85%,42rem)] rounded-xs bg-gray-800 px-3 py-2 text-sm text-white">
+        <MessagePrimitive.Attachments>
+          {() => <UserMessageAttachment />}
+        </MessagePrimitive.Attachments>
         <MessagePrimitive.Parts
           components={{
             Image: () => (
