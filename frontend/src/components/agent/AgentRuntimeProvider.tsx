@@ -1,6 +1,14 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   AssistantRuntimeProvider,
   SimpleImageAttachmentAdapter,
@@ -14,6 +22,131 @@ import {
   createLangGraphClient,
   LANGGRAPH_ASSISTANT_ID,
 } from "@/lib/langgraphClient";
+
+export type AgentTokenUsage = {
+  totalTokens: number;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+};
+
+type AgentRunErrorContextValue = {
+  error: string | null;
+  setError: (value: string | null) => void;
+  usage: AgentTokenUsage | null;
+  refreshUsage: () => Promise<void>;
+};
+
+type UsageMetadata = {
+  input_tokens?: unknown;
+  output_tokens?: unknown;
+  total_tokens?: unknown;
+  input_token_details?: { cache_read?: unknown };
+  output_token_details?: { reasoning?: unknown };
+};
+
+function readFiniteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+export function readTokenUsageFromGraphPayload(
+  payload: unknown,
+): AgentTokenUsage | null {
+  const fromMessages = readTokenUsageFromMessages(payload);
+  if (fromMessages) return fromMessages;
+  if (!payload || typeof payload !== "object") return null;
+
+  if ("messages" in payload) {
+    const nested = readTokenUsageFromMessages(
+      (payload as { messages: unknown }).messages,
+    );
+    if (nested) return nested;
+  }
+
+  for (const value of Object.values(payload)) {
+    const nested = readTokenUsageFromGraphPayload(value);
+    if (nested) return nested;
+  }
+
+  return null;
+}
+
+export function readTokenUsageFromMessages(
+  messages: unknown,
+): AgentTokenUsage | null {
+  if (!Array.isArray(messages)) return null;
+
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || typeof message !== "object") continue;
+
+    const record = message as {
+      type?: unknown;
+      usage_metadata?: UsageMetadata;
+    };
+    if (
+      record.type !== "ai" &&
+      record.type !== "AIMessage" &&
+      record.type !== "AIMessageChunk"
+    ) {
+      continue;
+    }
+
+    const metadata = record.usage_metadata;
+    if (!metadata || typeof metadata !== "object") continue;
+
+    const inputTokens = readFiniteNumber(metadata.input_tokens);
+    const outputTokens = readFiniteNumber(metadata.output_tokens);
+    const totalTokens =
+      readFiniteNumber(metadata.total_tokens) ??
+      (inputTokens != null || outputTokens != null
+        ? (inputTokens ?? 0) + (outputTokens ?? 0)
+        : undefined);
+    if (totalTokens == null) continue;
+
+    return {
+      totalTokens,
+      inputTokens,
+      cachedInputTokens: readFiniteNumber(
+        metadata.input_token_details?.cache_read,
+      ),
+      outputTokens,
+      reasoningTokens: readFiniteNumber(
+        metadata.output_token_details?.reasoning,
+      ),
+    };
+  }
+
+  return null;
+}
+
+const AgentRunErrorContext = createContext<AgentRunErrorContextValue | null>(
+  null,
+);
+
+export function formatRunError(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) return error.message;
+  if (typeof error === "string" && error.trim()) return error;
+  if (error && typeof error === "object") {
+    const payload = error as { error?: unknown; message?: unknown };
+    const name = typeof payload.error === "string" ? payload.error.trim() : "";
+    const message =
+      typeof payload.message === "string" ? payload.message.trim() : "";
+    if (name && message) return `${name}: ${message}`;
+    if (message) return message;
+    if (name) return name;
+  }
+  return "Unknown error";
+}
+
+export function useAgentRunError(): AgentRunErrorContextValue {
+  const ctx = useContext(AgentRunErrorContext);
+  if (!ctx) {
+    throw new Error("useAgentRunError must be used within AgentRuntimeProvider");
+  }
+  return ctx;
+}
 
 export function AgentRuntimeProvider({
   children,
@@ -31,12 +164,54 @@ export function AgentRuntimeProvider({
   );
 
   const attachments = useMemo(() => new SimpleImageAttachmentAdapter(), []);
+  const [error, setErrorState] = useState<string | null>(null);
+  const [usage, setUsage] = useState<AgentTokenUsage | null>(null);
+  const threadIdRef = useRef<string | undefined>(undefined);
+  const setError = useCallback((value: string | null) => {
+    setErrorState(value);
+  }, []);
+  const refreshUsage = useCallback(async () => {
+    const threadId = threadIdRef.current;
+    if (!threadId || threadId.startsWith("__LOCALID")) return;
+    const state = await client.threads.getState<{
+      messages?: LangChainMessage[];
+    }>(threadId);
+    setUsage(readTokenUsageFromMessages(state.values.messages ?? []));
+  }, [client]);
 
   const runtime = useLangGraphRuntime({
     unstable_allowCancellation: true,
     stream,
     adapters: { attachments },
+    onThreadIdChange: (threadId) => {
+      threadIdRef.current = threadId;
+    },
+    eventHandlers: {
+      onMessageChunk: (chunk) => {
+        const nextUsage = readTokenUsageFromMessages([chunk]);
+        if (nextUsage) setUsage(nextUsage);
+      },
+      onValues: (values) => {
+        const nextUsage = readTokenUsageFromGraphPayload(values);
+        if (nextUsage) setUsage(nextUsage);
+      },
+      onUpdates: (updates) => {
+        const nextUsage = readTokenUsageFromGraphPayload(updates);
+        if (nextUsage) setUsage(nextUsage);
+      },
+      onError: async (runError) => {
+        setErrorState(formatRunError(runError));
+        const threadId = threadIdRef.current;
+        if (!threadId) return;
+        const state = await client.threads.getState(threadId);
+        const taskError = state.tasks
+          .map((task) => task.error)
+          .find((value) => typeof value === "string" && value.trim());
+        if (typeof taskError === "string") setErrorState(taskError);
+      },
+    },
     create: async () => {
+      setUsage(null);
       const { thread_id } = await client.threads.create();
       return { externalId: thread_id };
     },
@@ -44,8 +219,10 @@ export function AgentRuntimeProvider({
       const state = await client.threads.getState<{
         messages: LangChainMessage[];
       }>(externalId);
+      const messages = state.values.messages ?? [];
+      setUsage(readTokenUsageFromMessages(messages));
       return {
-        messages: state.values.messages ?? [],
+        messages,
         interrupts: state.tasks.flatMap((task) => task.interrupts ?? []),
       };
     },
@@ -54,9 +231,16 @@ export function AgentRuntimeProvider({
     },
   });
 
+  const runError = useMemo(
+    () => ({ error, setError, usage, refreshUsage }),
+    [error, setError, usage, refreshUsage],
+  );
+
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      {children}
-    </AssistantRuntimeProvider>
+    <AgentRunErrorContext.Provider value={runError}>
+      <AssistantRuntimeProvider runtime={runtime}>
+        {children}
+      </AssistantRuntimeProvider>
+    </AgentRunErrorContext.Provider>
   );
 }

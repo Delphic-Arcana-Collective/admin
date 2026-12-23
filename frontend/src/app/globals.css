@@ -109,3 +109,34 @@ button:not(:active) {
     transform: scale(1);
   }
 }
+
+.agent-hover-card {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px) scale(0.95);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease,
+    visibility 150ms ease;
+}
+
+.agent-hover-card-below {
+  transform: translate(-50%, -8px) scale(0.95);
+}
+
+.group:hover > .agent-hover-card,
+.group:focus-within > .agent-hover-card {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-hover-card,
+  .group:hover > .agent-hover-card,
+  .group:focus-within > .agent-hover-card {
+    transition: none;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
