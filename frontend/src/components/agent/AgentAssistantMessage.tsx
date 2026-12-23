@@ -93,12 +93,12 @@ function AgentCopyButton() {
   return (
     <ActionBarPrimitive.Copy
       aria-label={t("agent.copyResponse")}
-      className="grid size-7 place-items-center rounded-[8px] text-gray-500 transition-colors hover:bg-black/[0.04] hover:text-gray-800 disabled:opacity-40"
+      className="p-1 text-gray-500 transition-colors hover:text-gray-900 disabled:opacity-40"
     >
       {isCopied ? (
-        <Check className="size-3.5" strokeWidth={2} />
+        <Check className="size-4" strokeWidth={2} />
       ) : (
-        <Copy className="size-3.5" strokeWidth={2} />
+        <Copy className="size-4" strokeWidth={2} />
       )}
     </ActionBarPrimitive.Copy>
   );
@@ -107,9 +107,8 @@ function AgentCopyButton() {
 function AgentMessageTiming() {
   const { t } = useI18n();
   const timing = useMessageTiming();
-  const [open, setOpen] = useState(false);
 
-  if (!timing) return null;
+  if (timing?.totalStreamTime == null) return null;
 
   const rows = [
     timing.firstTokenTime != null
@@ -118,56 +117,46 @@ function AgentMessageTiming() {
           value: formatDuration(timing.firstTokenTime),
         }
       : null,
-    timing.totalStreamTime != null
-      ? {
-          label: t("agent.timingTotal"),
-          value: formatDuration(timing.totalStreamTime),
-        }
-      : null,
+    {
+      label: t("agent.timingTotal"),
+      value: formatDuration(timing.totalStreamTime),
+    },
     timing.tokensPerSecond != null
       ? {
           label: t("agent.timingSpeed"),
           value: `${timing.tokensPerSecond.toFixed(1)} tok/s`,
         }
       : null,
-    timing.tokenCount != null
-      ? {
-          label: t("agent.timingTokens"),
-          value: String(timing.tokenCount),
-        }
-      : null,
+    {
+      label: t("agent.timingChunks"),
+      value: String(timing.totalChunks),
+    },
   ].filter((row): row is { label: string; value: string } => row != null);
 
   return (
-    <div className="relative">
-      <button
-        type="button"
+    <div className="group relative">
+      <span
+        tabIndex={0}
         aria-label={t("agent.messageTiming")}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className="rounded-[8px] px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-black/[0.04] hover:text-gray-800"
+        className="ms-1 flex cursor-default items-center p-1 font-mono text-[12px] tabular-nums text-gray-500 outline-none transition-colors hover:bg-transparent hover:text-gray-900 focus-visible:text-gray-900"
       >
-        {timing.totalStreamTime != null
-          ? formatDuration(timing.totalStreamTime)
-          : t("agent.messageTiming")}
-      </button>
-      {open ? (
-        <div className="absolute bottom-full left-0 z-10 mb-2 min-w-[11rem] rounded-[8px] border border-black/10 bg-white p-3 text-xs shadow-sm">
+        {formatDuration(timing.totalStreamTime)}
+      </span>
+      <div className="agent-hover-card agent-hover-card-below absolute top-full left-1/2 z-20 mt-2 rounded-[10px] border border-black/10 bg-white px-3 py-2 text-xs">
+        <div className="grid min-w-[8.75rem] gap-1.5">
           {rows.map((row) => (
             <div
               key={row.label}
-              className="flex items-center justify-between gap-4 py-0.5 text-gray-600"
+              className="flex items-center justify-between gap-4"
             >
-              <span>{row.label}</span>
-              <span className="font-medium text-gray-900">{row.value}</span>
+              <span className="text-gray-500">{row.label}</span>
+              <span className="font-mono tabular-nums text-gray-900">
+                {row.value}
+              </span>
             </div>
           ))}
-          <div className="flex items-center justify-between gap-4 py-0.5 text-gray-600">
-            <span>{t("agent.timingChunks")}</span>
-            <span className="font-medium text-gray-900">{timing.totalChunks}</span>
-          </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }
@@ -200,9 +189,11 @@ export function AgentAssistantMessage() {
       <div className="text-sm leading-relaxed text-gray-800">
         <MessagePrimitive.Parts components={assistantMessageComponents} />
       </div>
-      <ErrorPrimitive.Root className="mt-2 max-w-full rounded-xs bg-red-50 px-3 py-2 text-sm text-red-600">
-        <ErrorPrimitive.Message />
-      </ErrorPrimitive.Root>
+      <MessagePrimitive.Error>
+        <ErrorPrimitive.Root className="mt-2 max-w-full rounded-xs bg-red-50 px-3 py-2 text-sm text-red-600">
+          <ErrorPrimitive.Message />
+        </ErrorPrimitive.Root>
+      </MessagePrimitive.Error>
       <AssistantMessageActionBar />
     </MessagePrimitive.Root>
   );

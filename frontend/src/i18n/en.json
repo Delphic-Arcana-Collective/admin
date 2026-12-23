@@ -189,6 +189,7 @@
     "stopGenerating": "Stop generating",
     "modelLabel": "Model: DeepSeek V4.1 Flash",
     "voiceInput": "Start voice input",
+    "runFailed": "Request failed",
     "thinking": "Thinking",
     "reasoning": "Reasoning",
     "thinkingPlaceholder": "Working through this…",
@@ -199,6 +200,11 @@
     "timingTotal": "Total",
     "timingSpeed": "Speed",
     "timingChunks": "Chunks",
-    "timingTokens": "Tokens"
+    "contextUsage": "Context usage",
+    "contextFull": "{percent}% full",
+    "usageInput": "Input",
+    "usageCachedInput": "Cached input",
+    "usageOutput": "Output",
+    "usageReasoning": "Reasoning"
   }
 }
