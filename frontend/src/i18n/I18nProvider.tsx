@@ -10,9 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import en from "@/i18n/en.json";
+import ja from "@/i18n/ja.json";
 import zhCN from "@/i18n/zh-CN.json";
 
-export type Locale = "zh-CN" | "en";
+export type Locale = "zh-CN" | "en" | "ja";
 
 type MessageTree = Record<string, unknown>;
 
@@ -21,12 +22,17 @@ const LOCALE_STORAGE_KEY = "delphic-admin-locale";
 const messagesByLocale: Record<Locale, MessageTree> = {
   "zh-CN": zhCN as MessageTree,
   en: en as MessageTree,
+  ja: ja as MessageTree,
 };
+
+function isLocale(value: string | null): value is Locale {
+  return value === "en" || value === "zh-CN" || value === "ja";
+}
 
 function readStoredLocale(): Locale {
   if (typeof window === "undefined") return "zh-CN";
   const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-  if (stored === "en" || stored === "zh-CN") return stored;
+  if (isLocale(stored)) return stored;
   return "zh-CN";
 }
 

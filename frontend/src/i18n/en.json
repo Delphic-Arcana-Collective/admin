@@ -38,7 +38,8 @@
     "unknownError": "Unknown error"
   },
   "header": {
-    "expandSidebar": "Expand sidebar"
+    "expandSidebar": "Expand sidebar",
+    "languageSwitch": "Interface language"
   },
   "sidebar": {
     "closeSidebar": "Close sidebar",

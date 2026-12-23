@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useI18n } from "@/i18n";
 
 interface HeaderProps {
@@ -29,7 +30,8 @@ export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
         </button>
       </div>
 
-      <div className="flex items-center gap-x-2">
+      <div className="flex items-center gap-x-3">
+        <LanguageSwitcher />
         <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-100">
           <Image
             src="/delphic.png"

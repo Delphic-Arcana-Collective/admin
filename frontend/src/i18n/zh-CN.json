@@ -38,7 +38,8 @@
     "unknownError": "未知错误"
   },
   "header": {
-    "expandSidebar": "展开侧边栏"
+    "expandSidebar": "展开侧边栏",
+    "languageSwitch": "界面语言"
   },
   "sidebar": {
     "closeSidebar": "关闭侧边栏",
