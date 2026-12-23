@@ -14,8 +14,8 @@ Sign-in and admin API go through the **Delphic gateway** (use **`http://8.138.89
 Agent chat uses **LangGraph / LangSmith Deployment** via same-origin `/api/langgraph` (see below).
 
 ```bash
-# terminal 1 — Ollama already running; then LangGraph
-cd ../delphic && uv run langgraph dev   # graph id `chat`, model qwen2.5-zh-lite:1.5b
+# terminal 1 — DEEPSEEK_API_KEY already exported; then LangGraph
+cd ../delphic && uv run langgraph dev   # graph id `chat`, model deepseek-flash
 
 # terminal 2 — admin UI
 cd frontend

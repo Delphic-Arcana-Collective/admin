@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { AssistantRuntimeProvider } from "@assistant-ui/react";
+import {
+  AssistantRuntimeProvider,
+  SimpleImageAttachmentAdapter,
+} from "@assistant-ui/react";
 import {
   unstable_createLangGraphStream,
   useLangGraphRuntime,
@@ -27,9 +30,12 @@ export function AgentRuntimeProvider({
     [client],
   );
 
+  const attachments = useMemo(() => new SimpleImageAttachmentAdapter(), []);
+
   const runtime = useLangGraphRuntime({
     unstable_allowCancellation: true,
     stream,
+    adapters: { attachments },
     create: async () => {
       const { thread_id } = await client.threads.create();
       return { externalId: thread_id };

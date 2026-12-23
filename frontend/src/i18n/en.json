@@ -181,7 +181,13 @@
   "agent": {
     "sessions": "Sessions",
     "newThread": "New chat",
-    "emptyHint": "Start a new chat or pick one on the left",
-    "composerPlaceholder": "Type a message..."
+    "emptyGreeting": "What would you like to ask Delphic today?",
+    "composerPlaceholder": "Send a message...",
+    "addAttachment": "Add attachment",
+    "removeAttachment": "Remove attachment",
+    "sendMessage": "Send message",
+    "stopGenerating": "Stop generating",
+    "modelLabel": "Model: DeepSeek V4.1 Flash",
+    "voiceInput": "Start voice input"
   }
 }

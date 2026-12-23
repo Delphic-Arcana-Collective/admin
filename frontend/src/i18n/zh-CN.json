@@ -181,7 +181,13 @@
   "agent": {
     "sessions": "会话",
     "newThread": "新对话",
-    "emptyHint": "开始新对话，或从左侧选择会话",
-    "composerPlaceholder": "输入消息..."
+    "emptyGreeting": "今天想问德尔菲什么呢？",
+    "composerPlaceholder": "Send a message...",
+    "addAttachment": "添加附件",
+    "removeAttachment": "移除附件",
+    "sendMessage": "发送消息",
+    "stopGenerating": "停止生成",
+    "modelLabel": "Model: DeepSeek V4.1 Flash",
+    "voiceInput": "Start voice input"
   }
 }
