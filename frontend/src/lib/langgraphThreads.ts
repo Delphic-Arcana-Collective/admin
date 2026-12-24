@@ -78,10 +78,62 @@ function isArchived(thread: ChatThread): boolean {
   return readMetadata(thread).archived === true;
 }
 
+function isPinned(thread: ChatThread): boolean {
+  const pinned = readMetadata(thread).pinned;
+  return pinned === true || pinned === "true";
+}
+
 function hasMessages(thread: ChatThread): boolean {
   return (
     Array.isArray(thread.values?.messages) && thread.values.messages.length > 0
   );
+}
+
+function readReasoningText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const text = value.trim();
+  return text ? value : undefined;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    Object.getPrototypeOf(value) === Object.prototype
+  );
+}
+
+export function normalizeLangGraphReasoning<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeLangGraphReasoning(item)) as T;
+  }
+  if (!isPlainObject(value)) return value;
+
+  const next: Record<string, unknown> = {};
+  for (const [key, nested] of Object.entries(value)) {
+    next[key] = normalizeLangGraphReasoning(nested);
+  }
+
+  const kwargs = next.additional_kwargs;
+  if (kwargs && typeof kwargs === "object") {
+    const extra = { ...(kwargs as Record<string, unknown>) };
+    if (extra.reasoning == null) {
+      const reasoning = readReasoningText(extra.reasoning_content);
+      if (reasoning) {
+        extra.reasoning = { type: "reasoning", reasoning };
+      }
+    }
+    next.additional_kwargs = extra;
+  }
+
+  return next as T;
+}
+
+function threadLastMessageAt(thread: ChatThread): Date | undefined {
+  const raw = thread.updated_at || thread.created_at;
+  if (!raw) return undefined;
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 function toThreadMetadata(thread: ChatThread) {
@@ -90,6 +142,8 @@ function toThreadMetadata(thread: ChatThread) {
     remoteId: thread.thread_id,
     externalId: thread.thread_id,
     title: threadTitle(thread),
+    lastMessageAt: threadLastMessageAt(thread),
+    custom: isPinned(thread) ? { pinned: "true" } : undefined,
   };
 }
 
@@ -152,6 +206,11 @@ export function createLangGraphThreadListAdapter(
     },
     async rename(remoteId, newTitle) {
       await patchThreadMetadata(client, remoteId, { title: newTitle });
+    },
+    async updateCustom(remoteId, custom) {
+      await patchThreadMetadata(client, remoteId, {
+        pinned: custom?.pinned === "true",
+      });
     },
     async archive(remoteId) {
       await patchThreadMetadata(client, remoteId, { archived: true });

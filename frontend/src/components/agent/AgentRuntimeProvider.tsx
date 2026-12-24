@@ -13,6 +13,8 @@ import {
 import {
   AssistantRuntimeProvider,
   SimpleImageAttachmentAdapter,
+  WebSpeechDictationAdapter,
+  WebSpeechSynthesisAdapter,
 } from "@assistant-ui/react";
 import {
   unstable_createLangGraphStream,
@@ -25,6 +27,7 @@ import {
 } from "@/lib/langgraphClient";
 import {
   createLangGraphThreadListAdapter,
+  normalizeLangGraphReasoning,
   readStoredAgentThreadId,
   writeStoredAgentThreadId,
 } from "@/lib/langgraphThreads";
@@ -160,16 +163,27 @@ export function AgentRuntimeProvider({
   children: ReactNode;
 }) {
   const client = useMemo(() => createLangGraphClient(), []);
-  const stream = useMemo(
-    () =>
-      unstable_createLangGraphStream({
-        client,
-        assistantId: LANGGRAPH_ASSISTANT_ID,
-      }),
-    [client],
-  );
+  const stream = useMemo(() => {
+    const baseStream = unstable_createLangGraphStream({
+      client,
+      assistantId: LANGGRAPH_ASSISTANT_ID,
+    });
+    return async (
+      messages: Parameters<typeof baseStream>[0],
+      config: Parameters<typeof baseStream>[1],
+    ) => {
+      const source = await baseStream(messages, config);
+      return (async function* () {
+        for await (const event of source) {
+          yield normalizeLangGraphReasoning(event);
+        }
+      })();
+    };
+  }, [client]);
 
   const attachments = useMemo(() => new SimpleImageAttachmentAdapter(), []);
+  const speech = useMemo(() => new WebSpeechSynthesisAdapter(), []);
+  const dictation = useMemo(() => new WebSpeechDictationAdapter(), []);
   const threadListAdapter = useMemo(
     () => createLangGraphThreadListAdapter(client),
     [client],
@@ -200,7 +214,7 @@ export function AgentRuntimeProvider({
   const runtime = useLangGraphRuntime({
     unstable_allowCancellation: true,
     stream,
-    adapters: { attachments },
+    adapters: { attachments, speech, dictation },
     threadId,
     onThreadIdChange: (nextThreadId) => {
       threadIdRef.current = nextThreadId;
@@ -232,6 +246,20 @@ export function AgentRuntimeProvider({
         if (typeof taskError === "string") setErrorState(taskError);
       },
     },
+    getCheckpointId: async (externalId, parentMessages) => {
+      const history = await client.threads.getHistory(externalId, {
+        limit: 100,
+      });
+      const match = history.find((state) => {
+        const messages = (
+          state.values as { messages?: unknown } | undefined
+        )?.messages;
+        return Array.isArray(messages) && messages.length === parentMessages.length;
+      });
+      if (match?.checkpoint?.checkpoint_id) return match.checkpoint.checkpoint_id;
+      const state = await client.threads.getState(externalId);
+      return state.checkpoint?.checkpoint_id ?? null;
+    },
     create: async () => {
       setUsage(null);
       const { thread_id } = await client.threads.create();
@@ -241,7 +269,9 @@ export function AgentRuntimeProvider({
       const state = await client.threads.getState<{
         messages: LangChainMessage[];
       }>(externalId);
-      const messages = state.values.messages ?? [];
+      const messages = normalizeLangGraphReasoning(
+        state.values.messages ?? [],
+      );
       setUsage(readTokenUsageFromMessages(messages));
       return {
         messages,
