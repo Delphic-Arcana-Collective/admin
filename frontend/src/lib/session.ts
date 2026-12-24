@@ -21,7 +21,8 @@ export function storeFragmentToken(): void {
   if (!raw) return;
   const token = new URLSearchParams(raw).get("token");
   if (!token) return;
-  sessionStorage.setItem(STORAGE_KEY, token);
+  localStorage.setItem(STORAGE_KEY, token);
+  sessionStorage.removeItem(STORAGE_KEY);
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 
@@ -35,11 +36,17 @@ function readCookie(): string | null {
 }
 
 export function readToken(): string | null {
-  const stored = sessionStorage.getItem(STORAGE_KEY);
+  const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) return stored;
+  const legacy = sessionStorage.getItem(STORAGE_KEY);
+  if (legacy) {
+    localStorage.setItem(STORAGE_KEY, legacy);
+    sessionStorage.removeItem(STORAGE_KEY);
+    return legacy;
+  }
   const cookie = readCookie();
   if (!cookie) return null;
-  sessionStorage.setItem(STORAGE_KEY, cookie);
+  localStorage.setItem(STORAGE_KEY, cookie);
   return cookie;
 }
 
@@ -61,6 +68,7 @@ export function tokenExpired(token: string): boolean {
 }
 
 export function clearSession(): void {
+  localStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem(STORAGE_KEY);
   const base = `${STORAGE_KEY}=; Path=/; Max-Age=0; SameSite=Lax`;
   document.cookie = base;
