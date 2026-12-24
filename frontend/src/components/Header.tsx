@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useI18n } from "@/i18n";
+import { withBasePath } from "@/lib/basePath";
 
 interface HeaderProps {
   sidebarCollapsed: boolean;
@@ -34,7 +35,7 @@ export function Header({ sidebarCollapsed, onMenuClick }: HeaderProps) {
         <LanguageSwitcher />
         <div className="h-8 w-8 shrink-0 rounded-full overflow-hidden bg-gray-100">
           <Image
-            src="/delphic.png"
+            src={withBasePath("/delphic.png")}
             alt={t("common.avatar")}
             width={32}
             height={32}

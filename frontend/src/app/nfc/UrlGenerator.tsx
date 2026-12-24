@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useToast } from "@/components/Toast";
 import { useI18n } from "@/i18n";
+import { withBasePath } from "@/lib/basePath";
 
 export default function UrlGenerator() {
   const { pushNotification } = useToast();
@@ -87,7 +88,7 @@ export default function UrlGenerator() {
             }}
           >
             <Image
-              src="/qq.svg"
+              src={withBasePath("/qq.svg")}
               alt="QQ"
               width={16}
               height={16}
@@ -104,7 +105,7 @@ export default function UrlGenerator() {
             }}
           >
             <Image
-              src="/discord.svg"
+              src={withBasePath("/discord.svg")}
               alt="Discord"
               width={16}
               height={16}

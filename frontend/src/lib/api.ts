@@ -1,3 +1,4 @@
+import { withBasePath } from "@/lib/basePath";
 import { clearSession, readToken, redirectToAuth } from "@/lib/session";
 
 /**
@@ -8,7 +9,7 @@ import { clearSession, readToken, redirectToAuth } from "@/lib/session";
 function apiUrl(path: string): string {
   const fromEnv = process.env.NEXT_PUBLIC_API_ORIGIN?.replace(/\/$/, "");
   if (fromEnv) return `${fromEnv}${path}`;
-  return path;
+  return withBasePath(path);
 }
 
 function authHeaders(headers?: HeadersInit): Headers {
