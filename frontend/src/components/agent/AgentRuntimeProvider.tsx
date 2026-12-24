@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -22,6 +23,11 @@ import {
   createLangGraphClient,
   LANGGRAPH_ASSISTANT_ID,
 } from "@/lib/langgraphClient";
+import {
+  createLangGraphThreadListAdapter,
+  readStoredAgentThreadId,
+  writeStoredAgentThreadId,
+} from "@/lib/langgraphThreads";
 
 export type AgentTokenUsage = {
   totalTokens: number;
@@ -164,11 +170,23 @@ export function AgentRuntimeProvider({
   );
 
   const attachments = useMemo(() => new SimpleImageAttachmentAdapter(), []);
+  const threadListAdapter = useMemo(
+    () => createLangGraphThreadListAdapter(client),
+    [client],
+  );
   const [error, setErrorState] = useState<string | null>(null);
   const [usage, setUsage] = useState<AgentTokenUsage | null>(null);
+  const [threadId, setThreadId] = useState<string | undefined>(undefined);
   const threadIdRef = useRef<string | undefined>(undefined);
   const setError = useCallback((value: string | null) => {
     setErrorState(value);
+  }, []);
+
+  useEffect(() => {
+    const stored = readStoredAgentThreadId();
+    if (!stored) return;
+    threadIdRef.current = stored;
+    setThreadId(stored);
   }, []);
   const refreshUsage = useCallback(async () => {
     const threadId = threadIdRef.current;
@@ -183,9 +201,13 @@ export function AgentRuntimeProvider({
     unstable_allowCancellation: true,
     stream,
     adapters: { attachments },
-    onThreadIdChange: (threadId) => {
-      threadIdRef.current = threadId;
+    threadId,
+    onThreadIdChange: (nextThreadId) => {
+      threadIdRef.current = nextThreadId;
+      setThreadId(nextThreadId);
+      if (nextThreadId) writeStoredAgentThreadId(nextThreadId);
     },
+    unstable_threadListAdapter: threadListAdapter,
     eventHandlers: {
       onMessageChunk: (chunk) => {
         const nextUsage = readTokenUsageFromMessages([chunk]);

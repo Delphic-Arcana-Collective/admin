@@ -6,12 +6,16 @@ function isAllowedPath(path: string, method: string): boolean {
   if (method === "GET") {
     return (
       path === "info" ||
+      new RegExp(`^threads/${thread}$`).test(path) ||
       new RegExp(
         `^threads/${thread}/(?:state|history|stream|runs|runs/${run}|runs/${run}/stream)$`,
       ).test(path)
     );
   }
   if (method === "DELETE") {
+    return new RegExp(`^threads/${thread}$`).test(path);
+  }
+  if (method === "PATCH") {
     return new RegExp(`^threads/${thread}$`).test(path);
   }
   if (method !== "POST") return false;
@@ -146,7 +150,7 @@ export const GET = (req: NextRequest) => handleRequest(req, "GET");
 export const HEAD = () => new NextResponse(null, { status: 404 });
 export const POST = (req: NextRequest) => handleRequest(req, "POST");
 export const PUT = () => new NextResponse(null, { status: 404 });
-export const PATCH = () => new NextResponse(null, { status: 404 });
+export const PATCH = (req: NextRequest) => handleRequest(req, "PATCH");
 export const DELETE = (req: NextRequest) => handleRequest(req, "DELETE");
 export const OPTIONS = (req: NextRequest) =>
   isAllowedRequestContext(req)

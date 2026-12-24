@@ -14,8 +14,9 @@ import {
   ThreadPrimitive,
   useAuiState,
 } from "@assistant-ui/react";
-import { ArrowUp, Bot, Check, ChevronDown, Copy, Mic, Plus, Square, Trash2, X } from "lucide-react";
+import { ArrowUp, Bot, ChevronDown, Mic, Pencil, Plus, Square, Trash2, X } from "lucide-react";
 import { AgentAssistantMessage } from "@/components/agent/AgentAssistantMessage";
+import { AgentHoverCard } from "@/components/agent/AgentHoverCard";
 import {
   AgentRuntimeProvider,
   useAgentRunError,
@@ -68,38 +69,60 @@ function UserMessageAttachment() {
 
 function UserMessage() {
   const { t } = useI18n();
-  const isCopied = useAuiState((state) => state.message.isCopied);
 
   return (
-    <MessagePrimitive.Root className="flex flex-col items-end gap-1">
-      <div className="max-w-[min(85%,42rem)] rounded-xs bg-gray-800 px-3 py-2 text-sm text-white">
-        <MessagePrimitive.Attachments>
-          {() => <UserMessageAttachment />}
-        </MessagePrimitive.Attachments>
-        <MessagePrimitive.Parts
-          components={{
-            Image: () => (
-              <MessagePartPrimitive.Image className="mt-2 max-h-56 max-w-full rounded-xs object-contain" />
-            ),
-          }}
-        />
+    <MessagePrimitive.Root className="mx-auto grid w-full max-w-(--thread-max-width) auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 [&:where(>*)]:col-start-2">
+      <div className="relative col-start-2 min-w-0">
+        <div className="peer rounded-[1rem] bg-gray-100 px-4 py-2 text-[15px] wrap-break-word text-gray-900">
+          <MessagePrimitive.Attachments>
+            {() => <UserMessageAttachment />}
+          </MessagePrimitive.Attachments>
+          <MessagePrimitive.Parts
+            components={{
+              Image: () => (
+                <MessagePartPrimitive.Image className="mt-2 max-h-56 max-w-full rounded-xs object-contain" />
+              ),
+            }}
+          />
+        </div>
+        <div className="absolute start-0 top-1/2 -translate-x-full -translate-y-1/2 pe-2 peer-empty:hidden">
+          <ActionBarPrimitive.Root
+            hideWhenRunning
+            autohide="not-last"
+            className="flex flex-col items-end"
+          >
+            <ActionBarPrimitive.Edit
+              aria-label={t("agent.editMessage")}
+              className="p-1 text-gray-500 transition-colors hover:text-gray-900 disabled:opacity-40"
+            >
+              <Pencil className="size-4" strokeWidth={2} />
+            </ActionBarPrimitive.Edit>
+          </ActionBarPrimitive.Root>
+        </div>
       </div>
-      <ActionBarPrimitive.Root
-        hideWhenRunning
-        autohide="never"
-        className="flex items-center"
-      >
-        <ActionBarPrimitive.Copy
-          aria-label={t("agent.copyResponse")}
-          className="p-1 text-gray-500 transition-colors hover:text-gray-900 disabled:opacity-40"
-        >
-          {isCopied ? (
-            <Check className="size-4" strokeWidth={2} />
-          ) : (
-            <Copy className="size-4" strokeWidth={2} />
-          )}
-        </ActionBarPrimitive.Copy>
-      </ActionBarPrimitive.Root>
+    </MessagePrimitive.Root>
+  );
+}
+
+function EditComposer() {
+  const { t } = useI18n();
+
+  return (
+    <MessagePrimitive.Root className="mx-auto flex w-full max-w-(--thread-max-width) flex-col px-2">
+      <ComposerPrimitive.Root className="ms-auto flex w-full max-w-[85%] flex-col rounded-[1rem] border border-black/10 bg-gray-50">
+        <ComposerPrimitive.Input
+          autoFocus
+          className="min-h-14 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base text-gray-900 outline-none"
+        />
+        <div className="mx-2.5 mb-2.5 flex items-center gap-1.5 self-end">
+          <ComposerPrimitive.Cancel className="h-8 rounded-[8px] px-3 text-sm text-gray-600 hover:bg-gray-100">
+            {t("agent.cancelEdit")}
+          </ComposerPrimitive.Cancel>
+          <ComposerPrimitive.Send className="h-8 rounded-[8px] bg-gray-900 px-3 text-sm text-white">
+            {t("agent.updateMessage")}
+          </ComposerPrimitive.Send>
+        </div>
+      </ComposerPrimitive.Root>
     </MessagePrimitive.Root>
   );
 }
@@ -231,49 +254,53 @@ function AgentContextUsage() {
   ].filter((row): row is { label: string; value: number } => row != null);
 
   return (
-    <div className="group relative">
-      <span
-        tabIndex={0}
-        aria-label={t("agent.contextUsage")}
-        className="inline-flex h-7 cursor-default items-center rounded-[8px] px-2 font-mono text-[12px] tabular-nums text-[oklch(0.556_0.007_106)] outline-none transition-colors hover:bg-transparent hover:text-[oklch(0.145_0.006_106)] focus-visible:text-[oklch(0.145_0.006_106)]"
-      >
-        {formatTokenCount(totalTokens)} / {formatTokenCount(MODEL_CONTEXT_WINDOW)}
-      </span>
-      <div className="agent-hover-card absolute bottom-full left-1/2 z-20 mb-2 w-56 rounded-[10px] border border-black/10 bg-white p-3 text-left text-xs">
-        <div className="flex items-baseline justify-between gap-6 whitespace-nowrap">
-          <span className="text-gray-500">
-            {t("agent.contextFull", { percent: Math.round(percent) })}
-          </span>
-          <span className="font-mono tabular-nums text-gray-900">
-            {formatTokenCount(totalTokens)} /{" "}
-            {formatTokenCount(MODEL_CONTEXT_WINDOW)}
-          </span>
-        </div>
-        <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-gray-100 ring-1 ring-black/10 ring-inset">
-          <div
-            className={`h-full rounded-full bg-gray-900 transition-[width] duration-300 ${
-              usage.totalTokens > 0 ? "min-w-1" : ""
-            }`}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-        {segments.length > 0 ? (
-          <div className="mt-3 grid gap-1.5">
-            {segments.map((row) => (
-              <div
-                key={row.label}
-                className="flex items-baseline justify-between gap-6"
-              >
-                <span className="text-gray-500">{row.label}</span>
-                <span className="font-mono tabular-nums text-gray-900">
-                  {formatTokenCount(row.value)}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : null}
+    <AgentHoverCard
+      side="top"
+      align="end"
+      className="w-56 rounded-[10px] border border-black/10 bg-white p-3 text-left text-xs shadow-sm"
+      trigger={
+        <span
+          tabIndex={0}
+          aria-label={t("agent.contextUsage")}
+          className="inline-flex h-7 cursor-default items-center rounded-[8px] px-2 font-mono text-[12px] tabular-nums text-[oklch(0.556_0.007_106)] outline-none transition-colors hover:bg-transparent hover:text-[oklch(0.145_0.006_106)] focus-visible:text-[oklch(0.145_0.006_106)]"
+        >
+          {formatTokenCount(totalTokens)} / {formatTokenCount(MODEL_CONTEXT_WINDOW)}
+        </span>
+      }
+    >
+      <div className="flex items-baseline justify-between gap-6 whitespace-nowrap">
+        <span className="text-gray-500">
+          {t("agent.contextFull", { percent: Math.round(percent) })}
+        </span>
+        <span className="font-mono tabular-nums text-gray-900">
+          {formatTokenCount(totalTokens)} /{" "}
+          {formatTokenCount(MODEL_CONTEXT_WINDOW)}
+        </span>
       </div>
-    </div>
+      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-gray-100 ring-1 ring-black/10 ring-inset">
+        <div
+          className={`h-full rounded-full bg-gray-900 transition-[width] duration-300 ${
+            usage.totalTokens > 0 ? "min-w-1" : ""
+          }`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      {segments.length > 0 ? (
+        <div className="mt-3 grid gap-1.5">
+          {segments.map((row) => (
+            <div
+              key={row.label}
+              className="flex items-baseline justify-between gap-6"
+            >
+              <span className="text-gray-500">{row.label}</span>
+              <span className="font-mono tabular-nums text-gray-900">
+                {formatTokenCount(row.value)}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </AgentHoverCard>
   );
 }
 
@@ -284,8 +311,8 @@ function AgentComposer({ landing }: { landing?: boolean }) {
     <ComposerPrimitive.Root
       className={
         landing
-          ? "agent-composer relative w-full max-w-[44rem]"
-          : "agent-composer relative mx-auto w-full max-w-[44rem]"
+          ? "agent-composer relative w-full max-w-[42rem]"
+          : "agent-composer relative mx-auto w-full max-w-(--thread-max-width)"
       }
     >
       <ComposerPrimitive.AttachmentDropzone asChild>
@@ -342,7 +369,7 @@ function AgentComposer({ landing }: { landing?: boolean }) {
               <AuiIf condition={(state) => !state.thread.isRunning}>
                 <ComposerPrimitive.Send
                   aria-label={t("agent.sendMessage")}
-                  className="grid size-7 place-items-center rounded-[8px] bg-[var(--color-accent)] text-[var(--color-accent-text)] transition-opacity disabled:opacity-40"
+                  className="grid size-8 place-items-center rounded-full bg-gray-900 text-white transition-opacity hover:opacity-90 disabled:opacity-40"
                 >
                   <ArrowUp className="size-4" size={16} strokeWidth={2} />
                 </ComposerPrimitive.Send>
@@ -350,7 +377,7 @@ function AgentComposer({ landing }: { landing?: boolean }) {
               <AuiIf condition={(state) => state.thread.isRunning}>
                 <ComposerPrimitive.Cancel
                   aria-label={t("agent.stopGenerating")}
-                  className="grid size-7 place-items-center rounded-[8px] bg-[var(--color-accent)] text-[var(--color-accent-text)] transition-opacity"
+                  className="grid size-8 place-items-center rounded-full bg-gray-900 text-white transition-opacity hover:opacity-90"
                 >
                   <Square className="size-3.5 fill-current" size={14} strokeWidth={2} />
                 </ComposerPrimitive.Cancel>
@@ -372,7 +399,7 @@ function AgentRunErrorBanner() {
   return (
     <div
       role="alert"
-      className="max-w-[min(85%,44rem)] rounded-xs bg-red-50 px-3 py-2 text-sm text-red-600"
+      className="mx-auto w-full max-w-(--thread-max-width) rounded-xs bg-red-50 px-3 py-2 text-sm text-red-600"
     >
       <div className="font-medium">{t("agent.runFailed")}</div>
       <div className="mt-1 whitespace-pre-wrap break-words">{error}</div>
@@ -394,14 +421,20 @@ function AgentThread() {
   }, [isRunning, refreshUsage, setError]);
 
   return (
-    <ThreadPrimitive.Root className="flex h-full min-h-0 flex-col bg-white">
+    <ThreadPrimitive.Root
+      className="flex h-full min-h-0 flex-col bg-white"
+      style={{ ["--thread-max-width" as string]: "42rem" }}
+    >
       <AuiIf condition={(state) => state.thread.isEmpty}>
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center bg-white px-4">
+        <div
+          className="flex min-h-0 flex-1 flex-col items-center justify-center bg-white px-4"
+          style={{ ["--thread-max-width" as string]: "42rem" }}
+        >
           <h1 className="mb-8 text-center text-2xl font-medium tracking-tight text-gray-900 sm:text-[1.75rem]">
             {t("agent.emptyGreeting")}
           </h1>
           <AgentComposer landing />
-          <div className="mt-3 w-full max-w-[44rem]">
+          <div className="mt-3 w-full max-w-[42rem]">
             <AgentRunErrorBanner />
           </div>
         </div>
@@ -413,19 +446,22 @@ function AgentThread() {
           <span className="text-sm font-medium text-gray-800">{t("sidebar.agent")}</span>
         </div>
 
-        <ThreadPrimitive.Viewport className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
-          <ThreadPrimitive.Messages>
-            {({ message }) => {
-              if (message.role === "user") return <UserMessage />;
-              return <AgentAssistantMessage />;
-            }}
-          </ThreadPrimitive.Messages>
-          <AgentRunErrorBanner />
-        </ThreadPrimitive.Viewport>
+        <ThreadPrimitive.Viewport className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-6 md:px-6">
+          <div className="mb-12 flex flex-col gap-y-6 empty:hidden">
+            <ThreadPrimitive.Messages>
+              {({ message }) => {
+                if (message.composer.isEditing) return <EditComposer />;
+                if (message.role === "user") return <UserMessage />;
+                return <AgentAssistantMessage />;
+              }}
+            </ThreadPrimitive.Messages>
+            <AgentRunErrorBanner />
+          </div>
 
-        <div className="mx-auto w-full max-w-[44rem] shrink-0 px-4 pb-4">
-          <AgentComposer />
-        </div>
+          <div className="sticky bottom-0 mt-auto bg-white pb-5">
+            <AgentComposer />
+          </div>
+        </ThreadPrimitive.Viewport>
       </AuiIf>
     </ThreadPrimitive.Root>
   );
@@ -434,7 +470,7 @@ function AgentThread() {
 export function AgentChat() {
   return (
     <AgentRuntimeProvider>
-      <div className="flex h-[calc(100dvh-5.5rem)] min-h-[28rem] overflow-hidden rounded-xs border border-gray-200 bg-white">
+      <div className="agent-chat flex h-[calc(100dvh-5.5rem)] min-h-[28rem] overflow-hidden rounded-xs border border-gray-200 bg-white">
         <SessionSidebar />
         <div className="min-w-0 flex-1">
           <AgentThread />
