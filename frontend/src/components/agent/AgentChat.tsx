@@ -470,7 +470,7 @@ function SessionSidebar({
           {t("agent.newThread")}
         </ThreadListPrimitive.New>
         {hasThreads ? (
-          <label className="relative mt-1 block">
+          <label className="relative mt-1 mb-4 block">
             <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
             <input
               value={search}
@@ -538,27 +538,29 @@ function SessionSidebar({
                   </div>
                 </>
               ) : null}
-              <ThreadListPrimitive.Items>
-                {({ threadListItem }) => {
-                  if (
-                    !visibleIds.has(threadListItem.id) ||
-                    pinnedIds.has(threadListItem.id)
-                  ) {
-                    return null;
-                  }
-                  const header = headerById.get(threadListItem.id);
-                  return (
-                    <div>
-                      {header ? (
-                        <p className="mt-5 mb-1 px-2 text-xs font-medium text-gray-500">
-                          {header}
-                        </p>
-                      ) : null}
-                      <ThreadListItem onNavigate={onNavigate} />
-                    </div>
-                  );
-                }}
-              </ThreadListPrimitive.Items>
+              <div className="flex flex-col gap-0.5">
+                <ThreadListPrimitive.Items>
+                  {({ threadListItem }) => {
+                    if (
+                      !visibleIds.has(threadListItem.id) ||
+                      pinnedIds.has(threadListItem.id)
+                    ) {
+                      return null;
+                    }
+                    const header = headerById.get(threadListItem.id);
+                    return (
+                      <div>
+                        {header ? (
+                          <p className="mt-5 mb-1 px-2 text-xs font-medium text-gray-500">
+                            {header}
+                          </p>
+                        ) : null}
+                        <ThreadListItem onNavigate={onNavigate} />
+                      </div>
+                    );
+                  }}
+                </ThreadListPrimitive.Items>
+              </div>
               <ThreadListPrimitive.LoadMore className="mt-1 flex h-8 shrink-0 items-center rounded-[8px] px-2 text-[13px] text-gray-500 transition-colors hover:text-gray-900 disabled:hidden">
                 {t("agent.loadMore")}
               </ThreadListPrimitive.LoadMore>

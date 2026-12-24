@@ -161,6 +161,12 @@ button:not(:active):not(.agent-reasoning-trigger) {
   animation: agentMessageIn 150ms ease;
 }
 
+/* turnAnchor pins the user message to the viewport top and scrolls past
+   the viewport padding, so keep a gap on the anchored message itself. */
+.aui-user-message[data-aui-top-anchor-user] {
+  padding-top: 1.5rem;
+}
+
 .agent-empty-greeting {
   animation: agentMessageIn 200ms ease;
 }

@@ -59,8 +59,10 @@ export function LanguageSwitcher() {
                 ref={(node) => {
                   buttonRefs.current[code] = node;
                 }}
-                className={`relative shrink-0 whitespace-nowrap text-center text-[11px] leading-6 transition-colors duration-300 sm:text-xs ${
-                  isActive ? "text-gray-900" : "text-gray-400"
+                className={`relative shrink-0 cursor-pointer whitespace-nowrap text-center text-[11px] leading-6 transition-colors duration-300 sm:text-xs ${
+                  isActive
+                    ? "text-gray-900"
+                    : "text-gray-400 hover:text-gray-700"
                 }`}
                 aria-pressed={isActive}
                 onClick={() => {
